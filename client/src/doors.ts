@@ -46,7 +46,7 @@ export function doorAt(doors: readonly DoorView[], x: number, z: number): DoorVi
   return doors.find((door) => onDoor(door, x, z));
 }
 
-function sameDoor(a: DoorView, b: DoorView): boolean {
+export function sameDoor(a: DoorView, b: DoorView): boolean {
   return a.id === b.id && a.toRoomId === b.toRoomId && a.x === b.x && a.z === b.z;
 }
 
@@ -59,6 +59,9 @@ export class DoorWalks {
   private walks = 0;
   private going: number | undefined;
   private refused: DoorView | undefined;
+
+  /** <sent> is told the door the cat is sent through, which opens for it, and undefined once it no longer is. */
+  constructor(private readonly sent: (door: DoorView | undefined) => void = () => undefined) {}
 
   /**
    * The cat stands on <door>, and it is tried, or the cat came in standing there. Until the cat has left the ground it is
@@ -76,16 +79,35 @@ export class DoorWalks {
     return door && this.refused && sameDoor(door, this.refused) ? undefined : door;
   }
 
-  /** A walk to a door starts: its number, to check it with. */
-  start(): number {
+  /** A walk to <door>, or to the catalogue stand (none), starts: its number, to check it with. */
+  start(door?: DoorView): number {
     this.walks += 1;
     this.going = this.walks;
+    this.sent(door);
     return this.walks;
   }
 
   /** Whatever the cat does next instead: the walk to a door, if one is going, won't go through. */
   callOff(): void {
     this.going = undefined;
+    this.sent(undefined);
+  }
+
+  /** <walk> ended short of its door. */
+  stopped(walk: number): void {
+    if (this.isGoing(walk)) this.callOff();
+  }
+
+  /** The cat stands on the door of <walk>, if it is still the walk going: it goes through now, the door open until it has (through). */
+  arrived(walk: number): boolean {
+    if (!this.isGoing(walk)) return false;
+    this.going = undefined;
+    return true;
+  }
+
+  /** The cat has gone through, or the door has refused it. */
+  through(): void {
+    if (this.going === undefined) this.sent(undefined);
   }
 
   /** Whether <walk> is still the walk going, and so should go through its door. */

@@ -179,7 +179,7 @@ public sealed class PeaksidePhonesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That((door.Hatch?.Kind, door.Stairs, door.Requires), Is.EqualTo((PropKinds.DoorwayPhones, false, (DoorRequirement?)null)), "its glass doors ajar, entered like any door");
+            Assert.That((door.Hatch?.Kind, door.Stairs, door.Requires), Is.EqualTo((PropKinds.DoorwayPhones, false, (DoorRequirement?)null)), "its own glass doors, entered like any door");
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
             Assert.That(door.Spot.X, Is.EqualTo(Look(Village).Backdrop.Parts.Single(part => part.Model == "ski-phones").At[0]).Within(0.01), "straight before the building's own doors");
             Assert.That((village.Depth / 2) - door.Spot.Z, Is.InRange(0.56, 0.7), "right at the foot of the steps up to the doors");

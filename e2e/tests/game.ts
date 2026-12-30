@@ -332,7 +332,7 @@ export const pondBlue: [number, number, number] = [0x5f, 0xb3, 0xd9];
 /** A cat's eyes (#ffc85a, client/src/cat.ts), whatever its fur: nothing else in a room is this yellow. */
 export const catEyes: [number, number, number] = [0xff, 0xc8, 0x5a];
 
-/** The panels of the door ajar in a room's back wall (#a06e4c, client/src/doorways.ts). */
+/** The panels of the door in a room's back wall (#a06e4c, client/src/doorways.ts). */
 export const doorBrown: [number, number, number] = [0xa0, 0x6e, 0x4c];
 export const pathTan: [number, number, number] = [0xd9, 0xa4, 0x68];
 

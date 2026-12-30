@@ -242,7 +242,7 @@ const houseKeeper = new HouseKeeper({
   message: messageOf,
 });
 // The walk to a door (which goes through it once the cat gets there) or to the catalogue stand (which opens it).
-const doorWalks = new DoorWalks();
+const doorWalks = new DoorWalks((door) => scene?.openFor(door));
 const walkKeys = new WalkKeys(
   () => !!room && !decorating && !overlay.openDialogFor && !picking && loads === 0,
   walkByKey,
@@ -910,7 +910,7 @@ async function goThrough(door: DoorView): Promise<void> {
     return;
   }
   walkKeys.stop();
-  const walk = doorWalks.start();
+  const walk = doorWalks.start(door);
   // Walking off reels the line in, as any walk does.
   fishing.drop();
   try {
@@ -918,14 +918,15 @@ async function goThrough(door: DoorView): Promise<void> {
     const from = view.positionOf(me.id) ?? room.cats.get(me.id) ?? door;
     const stand = doorStand(room.snapshot, door, from);
     const there = await sendCat(stand.x, stand.z) && await view.reached(me.id, stand.x, stand.z);
-    if (there && doorWalks.isGoing(walk)) {
-      doorWalks.callOff();
+    if (there && doorWalks.arrived(walk)) {
       doorWalks.stoodOn(door);
       const here = room;
-      pick(() => throughDoor(door, here, view));
+      pick(() => throughDoor(door, here, view).finally(() => doorWalks.through()));
     }
   } catch (error) {
     overlay.problem(messageOf(error));
+  } finally {
+    doorWalks.stopped(walk);
   }
 }
 

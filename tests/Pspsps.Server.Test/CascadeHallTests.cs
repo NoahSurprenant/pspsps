@@ -198,7 +198,7 @@ public sealed class CascadeHallTests
         Assert.That(Content.RoomList.Where(room => room.Layout.ToDefinition(room.Id).WaterTables.Count > 0).Select(room => room.Id), Is.EqualTo(new[] { Hall }));
 
     /// <summary>
-    /// The Dojo's water panel (its back wall) is the door to the hall now, ajar on the falling water;
+    /// The Dojo's water panel (its back wall) is the door to the hall now, on the falling water;
     /// its rope and bar are gone. The duel gate stands a little further forward to leave the way in clear, with a little basin of
     /// water between it and the door that cats walk round.
     /// </summary>
@@ -212,7 +212,7 @@ public sealed class CascadeHallTests
         Assert.Multiple(() =>
         {
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
-            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwaySlidingWater), "its own two leaves, ajar on the falls");
+            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwaySlidingWater), "its own two leaves, on the falls");
             Assert.That(door.Spot.X, Is.EqualTo(0).Within(0.01), "in front of the water panel");
             Assert.That(Layout(Dojo).Props.Select(prop => prop.Kind), Has.None.EqualTo(PropKinds.DojoWaterClosed));
             Assert.That(Room(Dojo).HasDuelGate, Is.True, "the duels are still there");

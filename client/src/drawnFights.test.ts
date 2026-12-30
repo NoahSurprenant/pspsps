@@ -202,7 +202,7 @@ describe("roomFights", () => {
 
     expect(roomFights([{ room: room({}, { doors }), parts: [picture(3.91)] }])[0]).toContain("den's door out");
     expect(roomFights([{ room: room({}, { doors }), parts: [picture(3.6)] }])).toEqual([]);
-    // Shut, the leaf's front is 3.725 out; ajar, it is not there.
+    // Shut, the leaf's front is 3.725 out; open, it is not there.
     expect(roomFights([{ room: room({}, { doors }), parts: [box(0.3, 0.3, 0.02, [0, 1.2, 3.735], { ...plain, colour: "#99aa77" })] }], false, 0)[0]).toContain("den's door out");
   });
 

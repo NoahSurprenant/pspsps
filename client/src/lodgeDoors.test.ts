@@ -38,7 +38,7 @@ describe("the Lodge's doors", () => {
     }
   });
 
-  it("draws the Lodge's door out, in its left wall, as a red door ajar on the outdoors, a door's keyboard button", () => {
+  it("draws the Lodge's door out, in its left wall, as a red door on the outdoors, a door's keyboard button", () => {
     const { door, floor } = placed("peakside-lodge", "peakside-village");
     expect(door.edge).toBe("west");
     expect(door.hatch).toBe("doorway-lodge-out");

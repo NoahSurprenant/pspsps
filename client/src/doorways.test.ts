@@ -73,7 +73,7 @@ describe("the outdoors through a door", () => {
 });
 
 describe("the doorway in a room's back wall", () => {
-  it("has a door ajar on what is behind it, and in a cave a lit opening with none", () => {
+  it("has a door on what is behind it, and in a cave a lit opening with none", () => {
     const room = { roomId: "den", depth: 10 };
     expect(indoorDoorway({ x: 2 }, room).leaves).toHaveLength(1);
     setCaves(["den"]);

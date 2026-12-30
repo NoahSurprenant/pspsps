@@ -32,7 +32,7 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
-import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
+import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sameDoor, sealedTo } from "./doors";
 import { indoorDoorway, isDoorFront, isSecretWay, leavesOf, opening as doorOpen, phaseOf, throughAndBefore, type Outdoors } from "./doorways";
 import { Doorways, type Glow } from "./doorwayScene";
 import { onAnotherRoom, sceneryFor } from "./scenery";
@@ -162,8 +162,8 @@ export class RoomScene {
   private floorClicked: (x: number, z: number, straight: boolean) => void = () => {};
   private pondClicked: (stand?: Spot) => void = () => {};
   private doorClicked: (door: DoorView) => void = () => {};
-  // The door last tapped, which a cat is on its way to.
-  private sentTo: string | undefined;
+  // The door the player's cat is on its way through.
+  private sentTo: DoorView | undefined;
   private catClicked: (playerId: string) => void = () => {};
   private standClicked: (stand: PropView) => void = () => {};
   private petClicked: (petId: string) => void = () => {};
@@ -615,6 +615,7 @@ export class RoomScene {
     this.cats.clear();
     this.editing = false;
     this.selection = undefined;
+    this.sentTo = undefined;
     this.scene.dispose();
     paintings.room(room.roomId);
     shapes.room(room.roomId);
@@ -768,7 +769,6 @@ export class RoomScene {
     // through it, unless it has just refused the cat (DoorWalks.doorTaken). A tap that would only walk, but lands a fingertip from a cat (<near>),
     // opens that cat's card instead: cats are small to hit.
     this.tap = (picks, outside, straight = false, near) => {
-      this.sentTo = undefined;
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
       // The still furniture and its changing parts, and the targets: a walking tap on a target goes beside it, as on any prop.
@@ -855,7 +855,7 @@ export class RoomScene {
       this.swingHatches(seconds);
       const own = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
       this.doorways?.step({
-        seconds, cat: own, pointed: (door) => hatchOpening.isOpen(door.id), sent: (door) => this.sentTo === door.id, sealed: (door) => sealedTo(door, this.ninja, this.snowGem),
+        seconds, cat: own, pointed: (door) => hatchOpening.isOpen(door.id), sent: (door) => this.isSentTo(door), sealed: (door) => sealedTo(door, this.ninja, this.snowGem),
         night: this.outdoorLight?.glow ?? 0, outdoors: this.outdoorsNow(),
       });
       this.houses?.answer(seconds, own, (plot) => hatchOpening.isOpen(plot));
@@ -1565,10 +1565,7 @@ export class RoomScene {
     const door = hits.filter((pick) => !pick.pickedMesh?.name.startsWith("door") || pick.distance < nearestProp)
       .map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
     if (door) {
-      return () => {
-        this.sentTo = door.id;
-        this.doorClicked(door);
-      };
+      return () => this.doorClicked(door);
     }
     const tapped = hits.map((pick) => this.houses?.tapped(pick.pickedMesh)).find((plot) => plot);
     return tapped && (() => this.plotClicked(tapped.plot, tapped.on));
@@ -1727,7 +1724,7 @@ export class RoomScene {
   }
 
   /**
-   * Draws a room's exit: a doorway in the back wall with its door ajar, or, at the way the room draws itself (a gate, a tunnel, a
+   * Draws a room's exit: a doorway in the back wall with its door, or, at the way the room draws itself (a gate, a tunnel, a
    * flight of stairs), the light that falls out of it. Returns the meshes that a click can use to take the exit.
    */
   private drawDoor(door: DoorView, placed: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number, at: TransformNode): AbstractMesh[] {
@@ -2097,13 +2094,22 @@ export class RoomScene {
     return [seen, front, ...(hung ?? [])].filter((mesh) => mesh !== undefined);
   }
 
+  /** The player's cat is on its way through <door> (DoorWalks), which stands open for it; none, any more. */
+  openFor(door: DoorView | undefined): void {
+    this.sentTo = door;
+  }
+
+  private isSentTo(door: DoorView): boolean {
+    return this.sentTo !== undefined && sameDoor(this.sentTo, door);
+  }
+
   /** Swings each hatch's lid towards open or shut: open while pointed at, its button focused, or the player's cat on it. */
   private swingHatches(seconds: number): void {
     const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
     for (const hatch of this.hatches) {
       if (!hatch.hinge) continue;
       // A secret one opens for a cat sent down it, never for one that happens to stand there.
-      const wanted = !isSecretWay(hatch.door) || this.sentTo === hatch.door.id;
+      const wanted = !isSecretWay(hatch.door) || this.isSentTo(hatch.door);
       const catOnIt = wanted && cat !== undefined && Math.hypot(cat.x - hatch.door.x, cat.z - hatch.door.z) <= hatch.door.radius + 0.3;
       const open = hatchOpening.isOpen(hatch.door.id, catOnIt);
       // A sealed one stays shut.

@@ -1,7 +1,7 @@
-// What says a door is there without a name or a mat: the way through it seen open. A doorway's leaves stand ajar on a lit
-// room, or on the outdoors as it is at that hour and in that weather, and light falls out of it over the ground before it; a
-// gate, a tunnel or a flight of stairs has only the light. Pure shapes: doorwayScene.ts draws them, and opens a door that is
-// pointed at or that the player's cat comes near.
+// What says a door is there without a name: a door of its own, shut, that opens to whoever means to use it, on a lit room, or
+// on the outdoors as it is at that hour and in that weather, light falling out of it over the ground; a gate, a tunnel or a
+// flight of stairs stands open as it is. Pure shapes: doorwayScene.ts draws them, and opens a door that is pointed at, or that
+// the player's cat comes near or is sent through.
 import { cave } from "./doors";
 import { ink, type Part, type PropDesign } from "./props";
 import type { DoorView } from "./types";
@@ -24,7 +24,7 @@ export function isDoorFront(kind: string | null | undefined): boolean {
   return kind?.startsWith("doorway-") === true || kind?.startsWith("hotel-lift-to-") === true;
 }
 
-/** Whether <door> is a secret way (DoorHatch.IsSecret): it answers neither the pointer nor a cat near it, which would give it away. The server gives it no depth. */
+/** Whether <door> is a secret way (DoorHatch.IsSecret): it opens under the pointer, but never for a cat that only passes by, which would give it away. The server gives it no depth. */
 export function isSecretWay(door: Pick<DoorView, "hatch" | "back">): boolean {
   return Boolean(door.hatch) && typeof door.back !== "number";
 }

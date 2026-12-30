@@ -108,7 +108,7 @@ public sealed class LighthouseTests
         Assert.Multiple(() =>
         {
             Assert.That(Layout("beach").Place, Is.Not.Null, "the beach is a room of the open world");
-            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwayLighthouse), "its round-topped door ajar on the lit hall, entered like any door");
+            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwayLighthouse), "its round-topped door on the lit hall, entered like any door");
             Assert.That(door.Stairs, Is.False);
             Assert.That(door.Spot.X, Is.EqualTo(lighthouse.Spot.X).Within(1e-9), "straight in front of the lighthouse's door");
             // The design's steps reach 4.24 m in front of the tower's middle: the door is entered from just past them.

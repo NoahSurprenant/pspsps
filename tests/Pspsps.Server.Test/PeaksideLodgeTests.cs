@@ -150,7 +150,7 @@ public sealed class PeaksideLodgeTests
         Assert.Multiple(() =>
         {
             Assert.That(Layout(Village).Place, Is.Not.Null, "the village is a room of the open world");
-            Assert.That((door.Hatch?.Kind, door.Stairs), Is.EqualTo((PropKinds.DoorwayLodge, false)), "its two doors ajar on the fireplace, entered like any door");
+            Assert.That((door.Hatch?.Kind, door.Stairs), Is.EqualTo((PropKinds.DoorwayLodge, false)), "its two doors on the fireplace, entered like any door");
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
             Assert.That(door.Spot.X, Is.EqualTo(steps.Spot.X).Within(1e-9), "straight in front of the steps up to the Lodge's door");
             Assert.That(steps.Spot.Z - door.Spot.Z, Is.InRange(0.6, 1.25), "just past the foot of the steps");

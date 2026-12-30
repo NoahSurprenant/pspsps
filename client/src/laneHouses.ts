@@ -154,11 +154,14 @@ export class LaneHouses {
     }
   }
 
-  /** Swings <door> open or shut as the rooms' doors do, and takes it away once it is shut, or its house is to be built again. */
+  /** Swings <door> open or shut as the rooms' doors do, and takes it away once it is shut. */
   private swing(door: OpenDoor, open: boolean, seconds: number): void {
     door.openness = swingTowards(door.openness, open, this.room.still ? Infinity : seconds);
     if (door.leaf) door.leaf.rotation.y = door.openness * swing;
-    if (door.openness > 0 && !door.drawn.stale) return;
+    if (door.openness === 0) this.takeAway(door);
+  }
+
+  private takeAway(door: OpenDoor): void {
     door.meshes.forEach((mesh) => mesh.dispose(false, true));
     this.open.splice(this.open.indexOf(door), 1);
   }
@@ -196,6 +199,8 @@ export class LaneHouses {
   private draw(drawn: Drawn): void {
     const { spot, plot } = drawn;
     drawn.stale = false;
+    // Its door as the house was: it opens anew as the house is.
+    this.open.filter((door) => door.drawn === drawn).forEach((door) => this.takeAway(door));
     drawn.meshes.forEach((mesh) => mesh.dispose(false, true));
     drawn.name?.dispose();
     const { body, lit, drawing } = shapesOf(plot, this.room.snowy, this.drawn.indexOf(drawn));

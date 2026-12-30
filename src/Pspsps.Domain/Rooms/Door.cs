@@ -112,7 +112,7 @@ public sealed record DoorHatch(string Kind, double Facing = 0)
     public bool IsSecret => Kind is PropKinds.PlazaManhole or PropKinds.ClubSpeakerHatch or PropKinds.PhonesBooth;
 
     /// <summary>
-    /// Whether it is no hatch at all but the front of a doorway of its own look (a shop's, its door ajar): entered like any
+    /// Whether it is no hatch at all but the front of a doorway of its own look (a shop's): entered like any
     /// doorway, and what stands round it is its building (<see cref="PropPlacement.BuildingOf"/>).
     /// </summary>
     public bool IsFront => Kind.StartsWith("doorway-", StringComparison.Ordinal);

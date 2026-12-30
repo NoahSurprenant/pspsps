@@ -46,8 +46,6 @@ interface Doorway {
   parent: TransformNode;
   shape: DoorwayShape;
   leaves: { node: TransformNode; leaf: Leaf }[];
-  /** Whether the cat it was opened for has been at it since. */
-  came: boolean;
   /** The cat has not been seen yet: a door it has just come in by stands open. */
   fresh: boolean;
   fan: Mesh;
@@ -61,7 +59,7 @@ export interface Answering {
   seconds: number;
   cat: { x: number; z: number } | undefined;
   pointed(door: DoorView): boolean;
-  /** Whether the cat was sent through it by a tap: open until it has been there and gone. */
+  /** Whether the cat is on its way through it, from however far. */
   sent(door: DoorView): boolean;
   /** Sealed to the player: shut, and answers nothing. */
   sealed(door: DoorView): boolean;
@@ -94,7 +92,7 @@ export class Doorways {
     });
     const fan = this.fan(`${name}-light`, shape);
     fan.parent = parent;
-    this.all.push({ door, parent, shape, leaves, fan, view: undefined, viewed: "", answered: 0, came: false, fresh: true });
+    this.all.push({ door, parent, shape, leaves, fan, view: undefined, viewed: "", answered: 0, fresh: true });
     return meshes;
   }
 
@@ -127,9 +125,7 @@ export class Doorways {
       const { door } = doorway;
       const sealed = now.sealed(door);
       const near = now.cat !== undefined && Math.hypot(now.cat.x - door.x, now.cat.z - door.z) < answersWithin;
-      const sent = now.sent(door);
-      doorway.came = sent && (near || doorway.came);
-      const wanted = !sealed && (near || now.pointed(door) || (sent && !doorway.came));
+      const wanted = !sealed && (near || now.pointed(door) || now.sent(door));
       doorway.answered = swingTowards(doorway.answered, wanted, this.still || doorway.fresh ? Infinity : now.seconds);
       doorway.fresh = doorway.fresh && now.cat === undefined;
       const open = doorway.answered > 0 || doorway.leaves.length === 0;

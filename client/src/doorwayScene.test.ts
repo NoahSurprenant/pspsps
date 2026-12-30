@@ -62,14 +62,13 @@ describe("the open doorways", () => {
     expect(hinge()).toBeCloseTo(wide);
   });
 
-  it("open at a tap that sends the cat through from afar, until it has been there and gone", () => {
+  it("open for a cat sent through from afar, and shut once it is called off", () => {
     const doorways = hang();
     doorways.step(quiet);
     const sent = { ...quiet, sent: () => true };
     doorways.step({ ...sent, cat: { x: 9, z: 0 } });
     expect(hinge()).toBeCloseTo(wide);
-    doorways.step({ ...sent, cat: { x: 1, z: 0 } });
-    doorways.step({ ...sent, cat: { x: 9, z: 0 } });
+    doorways.step({ ...quiet, cat: { x: 9, z: 0 } });
     expect(hinge()).toBeCloseTo(0);
   });
 

@@ -96,9 +96,9 @@ public sealed class UndergroundRoomsTests
         });
     }
 
-    /// <summary>The green door stands ajar on the icy pool, where it was drawn shut: in the back wall, straight behind the ground it is entered from.</summary>
+    /// <summary>The green door opens on the icy pool, where it was drawn shut: in the back wall, straight behind the ground it is entered from.</summary>
     [Test]
-    public void TheBoilerRoomsGreenDoor_StandsAjarOnThePool()
+    public void TheBoilerRoomsGreenDoor_OpensOnThePool()
     {
         var door = Room("boiler-room").GetDoor("underground-pool");
         var opening = PetParkTests.Opening(door);

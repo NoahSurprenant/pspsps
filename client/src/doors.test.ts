@@ -177,6 +177,48 @@ describe("inBuilding", () => {
   });
 });
 
+describe("the door the cat is sent through", () => {
+  const setUp = () => {
+    const sent: (string | undefined)[] = [];
+    return { sent, walks: new DoorWalks((door) => sent.push(door?.id)) };
+  };
+
+  it("is told as its walk starts, and called off by whatever the cat does next: keys, a tap, the catalogue", () => {
+    const { sent, walks } = setUp();
+    walks.start(cafe);
+    walks.callOff();
+    walks.start(cafe);
+    walks.start();
+    expect(sent).toEqual(["cafe", undefined, "cafe", undefined]);
+  });
+
+  it("is called off when the walk stops short of it, but not by an older walk that ends", () => {
+    const { sent, walks } = setUp();
+    const older = walks.start(cafe);
+    const walk = walks.start({ ...cafe, id: "shop" });
+    walks.stopped(older);
+    expect(sent).toEqual(["cafe", "shop"]);
+    walks.stopped(walk);
+    expect(sent.at(-1)).toBeUndefined();
+    expect(walks.isGoing(walk)).toBe(false);
+  });
+
+  it("stands open while the cat goes through, and is called off after, whether it was let through or not", () => {
+    const { sent, walks } = setUp();
+    const walk = walks.start(cafe);
+    expect(walks.arrived(walk)).toBe(true);
+    expect(walks.arrived(walk), "once").toBe(false);
+    expect(sent).toEqual(["cafe"]);
+    walks.through();
+    expect(sent).toEqual(["cafe", undefined]);
+
+    walks.arrived(walks.start(cafe));
+    walks.start({ ...cafe, id: "shop" });
+    walks.through();
+    expect(sent.at(-1), "a walk started since keeps its own").toBe("shop");
+  });
+});
+
 describe("a door that refused the cat", () => {
   const sealed: DoorView = { ...cafe, id: "snow-dojo", x: -5.9, z: -3.6, edge: "west", back: 0.8, requires: "ninja", hatch: "courtyard-snow-bridge" };
   const other: DoorView = { ...cafe, id: "dojo", x: 0, z: 6, edge: "north", back: 1.05 };

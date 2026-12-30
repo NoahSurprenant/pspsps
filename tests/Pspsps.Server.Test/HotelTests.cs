@@ -88,7 +88,7 @@ public sealed class HotelTests
 
     /// <summary>
     /// The Pet Shop's door drawn in the lobby's right wall is a door, and the stone arch in the Pet Shop, with its door, is the other
-    /// end of it: each stands ajar where its door was drawn, and a cat coming through stands clear of every door.
+    /// end of it: each has its door where it was drawn, and a cat coming through stands clear of every door.
     /// </summary>
     [Test]
     public void TheLobbysPetShopDoor_LeadsToTheStoneArchInThePetShop_AndBack()
@@ -113,11 +113,11 @@ public sealed class HotelTests
         });
     }
 
-    /// <summary>On each floor two lift cars stand open in the gold frame drawn in the left wall, one for each other floor, the higher floor's further back, side by side.</summary>
+    /// <summary>On each floor the lift has two pairs of doors in the gold frame drawn in the left wall, one for each other floor, the higher floor's further back, side by side.</summary>
     [TestCase(Lobby)]
     [TestCase(Spa)]
     [TestCase(Roof)]
-    public void TheElevatorsCars_StandOpenInItsDrawnFrame(string id)
+    public void TheElevatorsDoors_AreInItsDrawnFrame(string id)
     {
         var room = Room(id);
         var drawn = Look(id).Backdrop.Parts.Where(part => part.Colour == "#e8c85a" && part.Height == 3.3 && part.At[0] <= -room.Width / 2).Select(BackdropClearance.Box).Single();
@@ -280,7 +280,7 @@ public sealed class HotelTests
         // The creature on the Pet Shop's sign was eight parts, from the big blue ball: a frog sits there now.
         var partsNow = TakeParts(now);
         var partsBefore = TakeParts(before);
-        // The lift's gold doors and the Pet Shop's door were scenery: they stand open now, and are the doors themselves. The mats painted before them are gone.
+        // The lift's gold doors and the Pet Shop's door were scenery: they are the doors themselves now. The mats painted before them are gone.
         partsBefore.RemoveRange(199, 3);
         partsBefore.RemoveRange(185, 7);
         before["look"]!["floor"] = now["look"]?["floor"]?.DeepClone();

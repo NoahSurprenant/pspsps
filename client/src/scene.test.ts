@@ -348,12 +348,34 @@ describe("RoomScene", () => {
 
       expect(swung()).toBe(0);
       expect(scene.meshes.filter(({ name }) => name.startsWith("doorway-")), "no light on it either").toEqual([]);
-      (view as unknown as { tap(picks: PickingInfo[]): void }).tap([{ hit: true, distance: 1, pickedMesh: scene.getMeshByName("hatch-down-lid"), pickedPoint: new Vector3(-4.8, 1, 1.4) } as PickingInfo]);
+      view.openFor(door);
       expect(swung()).toBeGreaterThan(1);
+      view.openFor(undefined);
+      expect(swung()).toBe(0);
     } finally {
       hatchOpening.reset();
       setPropDesigns(JSON.parse(designs) as PropDesign[]);
     }
+  });
+
+  it("opens the door the cat is sent through, no other room's of the same name, and none in the next room", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    const door = { id: "plaza", x: 6, z: 5, radius: 0.8, edge: "north" as const, back: 1, toRoomId: "plaza", toRoomName: "Plaza" };
+    const turned = () => {
+      const { scene } = view as unknown as { scene: Scene };
+      (view as unknown as { frameSeconds: number }).frameSeconds = 1;
+      scene.onBeforeRenderObservable.notifyObservers(scene);
+      scene.onBeforeRenderObservable.notifyObservers(scene);
+      return scene.getTransformNodeByName("doorway-plaza-hinge-0")?.rotation.y ?? Number.NaN;
+    };
+    view.show({ ...room, doors: [door] });
+    view.openFor({ ...door, x: -40 });
+    expect(turned()).toBe(0);
+    view.openFor(door);
+    expect(turned()).toBeGreaterThan(1);
+
+    view.show({ ...room, roomId: "hotel", doors: [door] });
+    expect(turned()).toBe(0);
   });
 
   it("keeps the shoal within the fishing water and lets taps reach the pond", () => {

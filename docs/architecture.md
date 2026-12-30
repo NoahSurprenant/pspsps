@@ -122,7 +122,7 @@ lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop
 "Through the door to". The Peakside Phones' phone booth is a hatch too, the secret way down to the Agents' Command
 Room ("Step into the booth to"; its glass door swings open when pointed at), whose tube leads back up ("Ride the tube
 to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are joined only by its elevator: in the
-gold frame drawn in each floor's left wall two lift cars stand open, each a hatch ("Ride the elevator to"), one to each other floor, with a picture of where it goes on its back wall: a bell for the
+gold frame drawn in each floor's left wall are two pairs of gold doors, each a hatch ("Ride the elevator to"), one to each other floor, with a picture of where it goes over them and in the car behind: a bell for the
 lobby, a drop of water for the Spa, a sun for the Roof (`hotel-lift-to-lobby`, `-spa`, `-roof`). The lobby also has a door in its right wall to the Pet Shop, which comes out of the
 stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
 the Frost Pavilion, whose gate leads back to the Plaza by the park gate at its back left, up a path of its own. The wooden

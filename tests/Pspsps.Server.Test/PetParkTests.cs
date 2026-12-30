@@ -308,7 +308,7 @@ public sealed class PetParkTests
     }
 
     /// <summary>
-    /// The shop's side door is where its door is drawn: in the right wall, the yellow door under the striped awning, ajar on
+    /// The shop's side door is where its door is drawn: in the right wall, the yellow door under the striped awning, on
     /// the daylight.
     /// </summary>
     [Test]
@@ -321,7 +321,7 @@ public sealed class PetParkTests
         Assert.Multiple(() =>
         {
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.East), "in the right wall");
-            Assert.That((door.Hatch?.Kind, door.Stairs), Is.EqualTo((PropKinds.DoorwayToPark, false)), "a yellow door ajar on the park, entered like any door");
+            Assert.That((door.Hatch?.Kind, door.Stairs), Is.EqualTo((PropKinds.DoorwayToPark, false)), "a yellow door on the park, entered like any door");
             Assert.That(door.Spot.Z, Is.InRange(z0, z1), "in front of the drawn door");
             Assert.That(PropPlacement.BuildingOf(shop, door), Is.Null, "the door is drawn in the wall, no prop stands over it");
             Assert.That(shop.Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Plaza, Park, "hotel" }));
