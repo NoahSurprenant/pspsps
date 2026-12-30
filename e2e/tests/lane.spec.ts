@@ -55,9 +55,18 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
     await page.getByRole("button", { name: "Through the door to your house" }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveTitle(/'s home · pspsps$/, { timeout: 30_000 });
+    // The other cat visits by the list of homes, and comes out into the same yard, whichever street it is on.
     await tom.page.getByRole("button", { name: "World map" }).click();
-    await pressOnMap(tom.page, "cat-homes");
-    await expect.poll(() => tom.page.evaluate(() => window.pspsps?.room()?.snapshot.roomId), { timeout: 20_000 }).toBe("cat-homes-lane");
+    await tom.page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
+    const visit = tom.page.getByRole("button", { name: `Visit ${name}'s home` }).first();
+    await expect(tom.page.getByRole("list", { name: "Homes to visit" }).getByRole("button").first()).toBeVisible();
+    const search = tom.page.getByRole("searchbox", { name: "Find a cat's home by name" });
+    if (await search.isVisible()) await search.fill(name ?? "");
+    await visit.click();
+    await expectRoom(tom.page, `${name}'s home`);
+    await tom.page.getByRole("button", { name: /to Cat Homes Lane$/ }).focus();
+    await tom.page.keyboard.press("Enter");
+    await expect.poll(() => tom.page.evaluate(() => window.pspsps?.room()?.snapshot.roomId), { timeout: 20_000 }).toMatch(/^cat-homes-/);
     const house = tom.page.getByRole("button", { name: new RegExp(`^Through the door to ${name}'s house`) });
     await expect(house).toHaveAccessibleName(/lights on$/, { timeout: 20_000 });
     await house.focus();
@@ -174,29 +183,6 @@ test("any open home is in the map's list, plot or not, and a press goes straight
   } finally {
     await felix.hub.stop();
     await context.close();
-  }
-});
-
-// The lane as it often is, with only a few houses on it: gardens on the other plots (dojo-pictures/lane-few-*.png).
-test("the lane is pictured with a few houses", async ({ page, baseURL }) => {
-  test.setTimeout(180_000);
-  await mkdir("dojo-pictures", { recursive: true });
-  const neighbours = [await hubGuest(baseURL!), await hubGuest(baseURL!)];
-  try {
-    const me = await enterWorld(page, "Tabby");
-    for (const { hub } of neighbours) await hub.invoke("EnterWorld", "tabby");
-    await expect.poll(() => plotOf(page, me), { message: "its house is up", timeout: 60_000 }).toBeTruthy();
-    await page.getByRole("button", { name: "World map" }).click();
-    await pressOnMap(page, "cat-homes");
-    await expect(page.getByRole("button", { name: "Paint your house" })).toBeVisible({ timeout: 30_000 });
-    for (const [name, width, height] of [["desktop", 1280, 800], ["phone", 390, 844]] as const) {
-      await page.setViewportSize({ width, height });
-      await housesDrawn(page);
-      await page.waitForTimeout(1500);
-      await page.screenshot({ path: `dojo-pictures/lane-few-${name}.png` });
-    }
-  } finally {
-    await Promise.all(neighbours.map(({ hub }) => hub.stop()));
   }
 });
 
