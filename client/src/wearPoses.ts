@@ -29,6 +29,9 @@ export const stands: readonly (readonly [string, CatAnimation, number])[] = [
   ["facing the camera", "idle", 1], ["from the side", "walk", 0.5], ["from the back", "idle", 0.05], ["turned a little", "sit", 0.85], ["waving", "wave", 1.15], ["asleep", "sleep", 0.7], ["dancing", "dance", 1],
 ];
 
+/** Those for what moves with the head: how the paws go makes no difference to it. */
+const still = stands.filter(([, clip]) => clip === "idle" || clip === "sit" || clip === "sleep");
+
 /** A camera over (0, 0) as the rooms' is, as near as it comes and twice as near again. */
 export function roomCamera(scene: Scene, near = 4.5): FreeCamera {
   scene.clearColor = Color4.FromHexString("#8fbf6aff");
@@ -79,9 +82,9 @@ const together = [
 
 export const wearSetUps: Readonly<Record<string, GameSetUp>> = {
   "a cat": catStand(dressedIn()),
-  ...Object.fromEntries(worn.map((thing) => [`a cat's ${thing[1]}`, catStand(dressedIn(thing))])),
+  ...Object.fromEntries(worn.map((thing) => [`a cat's ${thing[1]}`, catStand(dressedIn(thing), ["hat", "collar", "face"].includes(thing[0]) ? still : stands)])),
   "a cat's fire suit": catStand(suit("fire", "fire-robe")), "a cat's water suit": catStand(suit("water", "water-coat")), "a cat's snow suit": catStand(suit("snow", "snow-coat")),
-  ...Object.fromEntries(together.map((things) => [`a cat's ${things.map(([, id]) => id).join(" and ")}`, catStand(dressedIn(...things), stands.filter(([, clip]) => clip === "idle" || clip === "sit" || clip === "sleep"))])),
+  ...Object.fromEntries(together.map((things) => [`a cat's ${things.map(([, id]) => id).join(" and ")}`, catStand(dressedIn(...things), still)])),
   ...Object.fromEntries(frogKinds.map((kind) => [`a ${kind} frog`, frogStand(kind)])),
   ...Object.fromEntries(frogHatIds.map((hat) => [`a frog's ${hat}`, frogStand("green", hat)])),
 };
