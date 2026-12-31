@@ -1474,3 +1474,102 @@ describe("catPlayerIdOf", () => {
     expect(catPlayerIdOf(null)).toBeUndefined();
   });
 });
+
+describe("RoomScene on the chairlift", () => {
+  beforeEach(() => {
+    vi.stubGlobal("OffscreenCanvas", NoCanvas);
+    setPropDesigns(JSON.parse(designs) as PropDesign[]);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const chair = (id: string, x: number, z: number) => ({ id, x, z, radius: 0.8, hatch: "chairlift-chair", toRoomId: id, toRoomName: id });
+  const chunk = (roomId: string, x: number, door: ReturnType<typeof chair>) => ({ roomId, name: roomId, x, z: 0, width: 20, depth: 20, pond: null, doors: [door], props: [], look: null });
+  // The chairs in the world: the village's, which the cat left, and the peaks', which it is at.
+  const [from, to] = [{ x: 22, z: 0 }, { x: 2, z: 2 }];
+  const snapshot: RoomSnapshot = {
+    ...room, roomId: "scratching-peaks", roomName: "Scratching Peaks",
+    cats: [{ playerId: "me", displayName: "Tom", furColor: "Orange", x: 1, z: 2, pose: null, hat: null, collar: null }],
+    chunks: [chunk("scratching-peaks", 0, chair("peakside-village", 2, 2)), chunk("peakside-village", 20, chair("scratching-peaks", 2, 0))],
+  };
+  const riding = () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    view.playerId = "me";
+    const entered = vi.fn();
+    view.show(snapshot);
+    view.onRoomEntered(entered);
+    view.ride("me", from, to, 10);
+    const inside = view as unknown as { scene: Scene; frameSeconds: number; hatches: { door: { x: number }; root: TransformNode }[] };
+    const after = (seconds: number) => {
+      inside.frameSeconds = seconds;
+      view.renderFrame();
+    };
+    const ridden = () => inside.scene.getTransformNodeByName("ridden-chair");
+    const waiting = (x: number) => inside.hatches.find((hatch) => hatch.door.x === x)?.root.isEnabled();
+    return { view, entered, after, ridden, waiting };
+  };
+
+  it("seats the cat at the chair it left and carries it along on one", () => {
+    const { view, after, ridden } = riding();
+
+    expect(view.riding).toBe(true);
+    expect(view.positionOf("me")).toEqual(from);
+
+    after(5);
+
+    expect(view.positionOf("me")?.x).toBeCloseTo(12);
+    expect(ridden()?.position.x).toBeCloseTo(12);
+  });
+
+  it("hides the chair it is coming to, and the one it left until the next comes round", () => {
+    const { after, waiting } = riding();
+
+    after(1);
+    expect([waiting(from.x), waiting(to.x)]).toEqual([false, false]);
+
+    after(5);
+    expect([waiting(from.x), waiting(to.x)]).toEqual([true, false]);
+
+    after(5);
+    expect([waiting(from.x), waiting(to.x)]).toEqual([true, true]);
+  });
+
+  it("steps the cat off at the end, and takes its chair away", () => {
+    const { view, after, ridden } = riding();
+
+    after(11);
+
+    expect(view.riding).toBe(false);
+    expect(ridden()).toBeNull();
+  });
+
+  it("ends a ride when told to, with every chair waiting again", () => {
+    const { view, after, ridden, waiting } = riding();
+    after(1);
+
+    view.endRide();
+
+    expect(view.riding).toBe(false);
+    expect(ridden()).toBeNull();
+    expect([waiting(from.x), waiting(to.x)]).toEqual([true, true]);
+  });
+
+  it("goes on riding when the room is drawn again", () => {
+    const { view, after, ridden } = riding();
+    after(2);
+
+    view.show(snapshot);
+    after(3);
+
+    expect(view.riding).toBe(true);
+    expect(ridden()).not.toBeNull();
+  });
+
+  // The cat is where the server has it from the start: the rooms it is drawn passing are not rooms it walks into.
+  it("says no room is entered while the cat rides, or as it steps off", () => {
+    const { entered, after } = riding();
+
+    for (const seconds of [1, 4, 4, 2, 1]) after(seconds);
+
+    expect(entered).not.toHaveBeenCalled();
+  });
+});

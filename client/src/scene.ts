@@ -873,8 +873,8 @@ export class RoomScene {
       const weather = this.weatherShow?.step(seconds, Date.now(), camera.target, camera.radius);
       this.outdoorLight?.update(this.litHour(), weather);
       if (this.outdoorLight) this.weatherShow?.colourRain(this.outdoorLight.rain);
-      // The sky of the room the cat is in.
-      const cat = world && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
+      // The sky of the room the cat is in. A rider is in the one it is riding to, whatever it is drawn passing.
+      const cat = world && !this.rideState && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
       const here = cat && chunkAt(chunks, cat);
       if (here && here.roomId !== skyOf) {
         skyOf = here.roomId;
@@ -1400,7 +1400,6 @@ export class RoomScene {
     return this.cats.get(playerId)?.model?.animation;
   }
 
-  /** Sends the cat somewhere new: it gets up (a pose taken while it walks holds until the next walk). */
   /** Whether the player's cat is on the chairlift. */
   get riding(): boolean {
     return this.rideState !== undefined;
@@ -1456,6 +1455,7 @@ export class RoomScene {
     return root;
   }
 
+  /** Sends the cat somewhere new: it gets up (a pose taken while it walks holds until the next walk). */
   walk(playerId: string, x: number, z: number): void {
     const cat = this.cats.get(playerId);
     if (cat) {
