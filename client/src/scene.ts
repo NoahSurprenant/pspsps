@@ -66,13 +66,14 @@ import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part, type PropDesign } from "./props";
 import { groundPatchHeight } from "./groundHeight";
+import { chairKind, isChairlift, liftDoorOf, ridePose, rideSeconds, seatHeight, swayOf } from "./chairlift";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
 import { bubbleOffsetY, CatLook, wrapBubble } from "./look";
 import { backWall } from "./backWall";
 import { boardsOf, followBall, onFloor, slide, type Ball, type Boards } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, HouseLook, OutfitView, PetView, PlotView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, HouseLook, OutfitView, PetView, PlotView, PropView, Pose, RoomSnapshot, TerraceView, ThrowView } from "./types";
 import { withoutUnseen } from "./unseenFaces";
 import { walks } from "./floor";
 import { floorMesh, type FloorPoint } from "./floorShape";
@@ -99,6 +100,7 @@ const drawnApart = (kind: string): boolean => movingKinds.has(kind) || targetKin
 const walkSpeed = 4; // metres per second
 const turfTile = 8; // metres of slope one painted tile of turf covers
 const turfPixelsPerMetre = 40;
+const chairHangsFrom = 6; // metres above its foot, at the station's wheel
 const climbSpeed = 8; // how fast a cat settles to the height of the ground it is on, per second
 const sky = Color4.FromHexString("#bfe3f2ff");
 // Where the name and bubbles hang: just over the tips of the ears.
@@ -183,7 +185,10 @@ export class RoomScene {
   // The doors drawn as hatches (hatches.ts): the hinge each lid swings on, how open it is, and its name.
   // The open doorways and the light out of them (doorwayScene.ts), and the pointer's door.
   private doorways: Doorways | undefined;
-  private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock; sealed: boolean }[] = [];
+  private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock; sealed: boolean; root: TransformNode }[] = [];
+  // The player's own ride on the chairlift, while one runs; it outlasts a room drawn again (late looks, a season's turn).
+  private rideState: { playerId: string; from: Spot; to: Spot; elapsed: number; seconds: number; chair?: TransformNode } | undefined;
+  private swaySeconds = 0;
   // Whether the player is a ninja, and the doors drawn sealed to them (DoorView.requires): what shows they are sealed, and
   // the name to give each when they open to the player.
   private ninja = false;
@@ -792,7 +797,7 @@ export class RoomScene {
       // The stand, tapped, or the floor it stands on (it is small, to tap on a phone).
       const pickedProp = [...onProps.map((pick) => pick.pickedPoint), ground]
         .map((point) => (point ? propAt(this.props, point.x, point.z) : undefined))
-        .find((prop) => prop && (prop.kind === catalogueStandKind || activityName(prop)));
+        .find((prop) => prop && (prop.kind === catalogueStandKind || activityName(prop) || this.liftAt(prop)));
       const beside = onProps
         .map((pick) => this.besideAt(pick.pickedPoint?.x ?? 0, pick.pickedPoint?.z ?? 0)).find((spot) => spot);
       if (catId !== undefined) {
@@ -868,8 +873,8 @@ export class RoomScene {
       const weather = this.weatherShow?.step(seconds, Date.now(), camera.target, camera.radius);
       this.outdoorLight?.update(this.litHour(), weather);
       if (this.outdoorLight) this.weatherShow?.colourRain(this.outdoorLight.rain);
-      // The sky of the room the cat is in.
-      const cat = world && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
+      // The sky of the room the cat is in. A rider is in the one it is riding to, whatever it is drawn passing.
+      const cat = world && !this.rideState && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
       const here = cat && chunkAt(chunks, cat);
       if (here && here.roomId !== skyOf) {
         skyOf = here.roomId;
@@ -1395,6 +1400,61 @@ export class RoomScene {
     return this.cats.get(playerId)?.model?.animation;
   }
 
+  /** Whether the player's cat is on the chairlift. */
+  get riding(): boolean {
+    return this.rideState !== undefined;
+  }
+
+  /** Draws the cat of <playerId> riding from the chair at <from> to the one at <to>, then stepping off to where it is. */
+  ride(playerId: string, from: Spot, to: Spot, seconds = rideSeconds): void {
+    this.endRide();
+    this.rideState = { playerId, from: { x: from.x, z: from.z }, to: { x: to.x, z: to.z }, elapsed: 0, seconds };
+    const cat = this.cats.get(playerId);
+    if (cat) this.seatRider(cat, 0);
+  }
+
+  /** Ends a ride under way: the cat is drawn where it is. */
+  endRide(): void {
+    this.rideState?.chair?.dispose(false, true);
+    this.rideState = undefined;
+    for (const hatch of this.hatches) hatch.root.setEnabled(true);
+  }
+
+  // Puts <cat> and its chair where the ride has got to, after <seconds> more; past its end, the cat steps off.
+  private seatRider(cat: CatOnScreen, seconds: number): void {
+    const ride = this.rideState;
+    if (!ride) return;
+    ride.elapsed += seconds;
+    const share = ride.elapsed / ride.seconds;
+    const ground = (spot: Spot): number => (this.chunks ? worldHeight(this.chunks, spot) : 0);
+    if (share >= 1) {
+      cat.root.position.set(ride.to.x, ground(ride.to), ride.to.z);
+      this.endRide();
+      return;
+    }
+    const at = ridePose(ride.from, ride.to, share, ground);
+    cat.root.position.set(at.x, at.y, at.z);
+    cat.root.rotation.y = facing(ride.to.x - ride.from.x, ride.to.z - ride.from.z);
+    if (!ride.chair || ride.chair.isDisposed()) ride.chair = this.buildChair();
+    ride.chair.position.set(at.x, at.y - seatHeight, at.z);
+    // The chair at the far station is where this one ends; the one at the near station is the next to come round.
+    for (const hatch of this.hatches.filter((each) => isChairlift(each.door))) {
+      const far = Math.hypot(hatch.door.x - ride.to.x, hatch.door.z - ride.to.z) < 0.1;
+      const near = Math.hypot(hatch.door.x - ride.from.x, hatch.door.z - ride.from.z) < 0.1;
+      hatch.root.setEnabled(!far && !(near && share < 0.4));
+    }
+  }
+
+  private buildChair(): TransformNode {
+    const root = new TransformNode("ridden-chair", this.scene);
+    const chair = buildParts(this.scene, "ridden-chair-parts", designOf(chairKind)?.parts ?? [], { moves: true });
+    if (chair) {
+      chair.parent = root;
+      chair.isPickable = false;
+    }
+    return root;
+  }
+
   /** Sends the cat somewhere new: it gets up (a pose taken while it walks holds until the next walk). */
   walk(playerId: string, x: number, z: number): void {
     const cat = this.cats.get(playerId);
@@ -1553,9 +1613,16 @@ export class RoomScene {
     this.houses?.tryOn(ownerId, look);
   }
 
+  // The door of the chair hanging from <prop>, when it is a station of the chairlift.
+  private liftAt(prop: PropView): DoorView | undefined {
+    return liftDoorOf(prop, this.chunks?.flatMap((chunk) => chunk.doors) ?? []);
+  }
+
   /** A prop that does something tapped: the shop's stand, or an activity. */
   private propClicked(prop: PropView): void {
-    if (prop.kind === catalogueStandKind) this.standClicked(prop);
+    const lift = this.liftAt(prop);
+    if (lift) this.doorClicked(lift);
+    else if (prop.kind === catalogueStandKind) this.standClicked(prop);
     else this.activityClicked(prop);
   }
 
@@ -2059,7 +2126,9 @@ export class RoomScene {
       this.hatchMeshes.set(mesh, placed.id);
     }
     if (!isSecretWay(door)) this.lightWay(door, placed, lift, at, this.outdoorsHere);
-    this.hatches.push({ door: placed, hinge: hinged, openness: 0, label, sealed: sealedTo(door, this.ninja, this.snowGem) });
+    this.hatches.push({ door: placed, hinge: hinged, openness: 0, label, sealed: sealedTo(door, this.ninja, this.snowGem), root });
+    // A waiting chair swings about the top of its hanger.
+    if (isChairlift(door)) root.setPivotPoint(new Vector3(0, chairHangsFrom, 0));
     // Its rope across its foot, where a cat stands to go through.
     this.sealIfSealed(door, label, () => this.under(at, () => this.drawRope(name, door, lift)));
     return meshes;
@@ -2106,7 +2175,10 @@ export class RoomScene {
   /** Swings each hatch's lid towards open or shut: open while pointed at, its button focused, or the player's cat on it. */
   private swingHatches(seconds: number): void {
     const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
+    this.swaySeconds += seconds;
+    const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     for (const hatch of this.hatches) {
+      if (isChairlift(hatch.door)) hatch.root.rotation.z = swayOf(this.swaySeconds, still);
       if (!hatch.hinge) continue;
       // A secret one opens for a cat sent down it, never for one that happens to stand there.
       const wanted = !isSecretWay(hatch.door) || this.isSentTo(hatch.door);
@@ -2136,10 +2208,20 @@ export class RoomScene {
     });
   }
 
+  // Draws the cat of <playerId> on the chairlift, sitting, if it is riding; false once it walks again.
+  private stepRider(playerId: string, cat: CatOnScreen, seconds: number, now: number): boolean {
+    if (this.rideState?.playerId !== playerId) return false;
+    this.seatRider(cat, seconds);
+    if (!this.rideState) return false;
+    this.drawLook(playerId, cat, false, now, "sit");
+    return true;
+  }
+
   private step(seconds: number): void {
     const now = performance.now();
     this.stepBall(seconds, now);
     for (const [playerId, cat] of this.cats) {
+      if (this.stepRider(playerId, cat, seconds, now)) continue;
       const raised = this.chunks ? worldHeight(this.chunks, cat.root.position) : 0;
       cat.root.position.y += (raised - cat.root.position.y) * Math.min(1, seconds * climbSpeed);
       const offset = cat.target.subtract(cat.root.position);
@@ -2181,9 +2263,9 @@ export class RoomScene {
   }
 
   /** Brings the cat's animation and bubble in line with its look. */
-  private drawLook(playerId: string, cat: CatOnScreen, moving: boolean, now: number): void {
+  private drawLook(playerId: string, cat: CatOnScreen, moving: boolean, now: number, held?: Pose): void {
     const { look } = cat;
-    const doing = { moving, pose: look.pose, waving: look.wavingAt(now), meowing: false };
+    const doing = { moving, pose: held ?? look.pose, waving: look.wavingAt(now), meowing: false };
     const meow = cat.meow.next(look.meows, look.meowingAt(now), animationFor(doing));
     cat.model?.play(animationFor({ ...doing, meowing: meow.show }), meow.restart);
 
