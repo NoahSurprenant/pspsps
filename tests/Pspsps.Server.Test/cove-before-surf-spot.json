@@ -67,8 +67,8 @@
       {
         "kind": "field-umbrella",
         "spot": {
-          "x": -7.4,
-          "z": -6.4
+          "x": -5.3,
+          "z": 0.3
         },
         "radius": 1.9,
         "facing": 0
