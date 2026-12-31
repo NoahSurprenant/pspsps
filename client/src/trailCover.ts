@@ -35,7 +35,8 @@ export function trailsOf(chunks: readonly PlacedChunk[]): Trail[] {
     const into = beyond && approach;
     const longer = length + into + beyond;
     const moved = (out * (beyond - into)) / 2;
-    const edge = alongX ? (out > 0 ? "East" : "West") : (out > 0 ? "North" : "South");
+    const [onward, back] = alongX ? ["East", "West"] : ["North", "South"];
+    const edge = out > 0 ? onward : back;
     return alongX
       ? { name: `${chunk.roomId} ${edge}`, x: x + moved, z, width: longer, depth: path.depth - verge * 2 }
       : { name: `${chunk.roomId} ${edge}`, x, z: z + moved, width: path.width - verge * 2, depth: longer };
