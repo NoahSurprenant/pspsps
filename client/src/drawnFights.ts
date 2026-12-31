@@ -56,7 +56,7 @@ export function piece(name: string, triangles: readonly Triangle[], { inked = []
 const kept = new Map<string, Piece>();
 
 /** A part as it is drawn: mergeParts builds its own faces first, and then the ink round them. In winter's <snow>, white where it holds it. */
-function partPiece(part: Part, name: string, snow = false): Piece {
+export function partPiece(part: Part, name: string, snow = false): Piece {
   // Many rooms, seasons and tests draw the same parts.
   const key = `${snow ? "snow" : ""}${JSON.stringify(part)}`;
   let built = kept.get(key);
@@ -140,6 +140,7 @@ export interface RoomPlan {
     width: number; depth: number; place?: { x: number; z: number };
     paths?: readonly { edge: string; offset: number; width: number; length: number }[];
     terraces?: TerraceView[];
+    blocked?: readonly (readonly FloorPoint[])[];
     props?: { kind: string; spot: { x: number; z: number }; radius: number; facing?: number }[];
     doors?: { id: string; edge: string; offset: number; inset?: number; width?: number; stairs?: boolean; hatch?: { kind: string; facing?: number } }[];
   };
@@ -223,7 +224,7 @@ export function groundPieces(id: string, terraces: readonly TerraceView[], snow 
 }
 
 /** A room where it is drawn: placed on the open world's map, or alone round the middle. */
-function chunkOf({ id, layout }: RoomPlan): PlacedChunk {
+export function chunkOf({ id, layout }: RoomPlan): PlacedChunk {
   const middle = layout.place ? { x: layout.place.x * 2 + layout.width / 2, z: layout.place.z * 2 + layout.depth / 2 } : { x: 0, z: 0 };
   return place({
     roomId: id, name: id, ...middle, width: layout.width, depth: layout.depth, pond: null, look: null, doors: [], paths: (layout.paths ?? []).map((path) => pathBox(layout, path)),
