@@ -295,6 +295,7 @@ declare global {
       screenPoint(x: number, z: number): { x: number; y: number } | undefined;
       walk(x: number, z: number): void;
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
+      riding(): boolean;
       ballDrawnAt(): { x: number; z: number } | undefined;
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
       wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string; hand?: string } | undefined;

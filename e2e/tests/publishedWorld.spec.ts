@@ -1630,6 +1630,31 @@ test("a cat takes the booth down to the agents, taps their briefing table for Pa
   await by("Ride the tube", "Peakside Phones");
 });
 
+// The chairlift up to the summit and down again, by its keyboard buttons. It reads the world the first test published.
+test("a cat rides the chairlift up from Peakside Village to the peaks, and down again", async ({ page }) => {
+  test.setTimeout(180_000);
+  const me = await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="peakside-village"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "peakside-village", undefined, { timeout: 20_000 });
+  const ride = async (to: string, name: string): Promise<void> => {
+    await page.getByRole("button", { name: `Ride the chairlift to ${name}`, exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.pspsps?.riding() === true, undefined, { timeout: 30_000 });
+    await page.waitForFunction(() => window.pspsps?.riding() === false, undefined, { timeout: 30_000 });
+    await expectRoom(page, name);
+    // Off the chair, beside the one that goes back.
+    await expect.poll(() => page.evaluate(([id, room]) => {
+      const cat = window.pspsps?.catDrawnAt(id);
+      const chunk = window.pspsps?.room()?.snapshot.chunks?.find((each) => each.roomId === room);
+      return cat && chunk ? Math.hypot(cat.x - chunk.x, cat.z - chunk.z) : Infinity;
+    }, [me, to] as const)).toBeLessThan(20);
+  };
+  await ride("scratching-peaks", "Scratching Peaks");
+  await ride("peakside-village", "Peakside Village");
+});
+
 // On a phone held upright, by taps where things are drawn. It reads the world the first test published.
 test.describe("on a phone held upright", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

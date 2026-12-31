@@ -518,6 +518,9 @@ public static class PropKinds
     public const string Peaks3PlankBench = "peaks3-plank-bench";
     public const string Peaks3PawPost = "peaks3-paw-post";
     public const string Peaks3LiftWheel = "peaks3-lift-wheel";
+
+    /// <summary>A chairlift's chair waiting at a station: a door's drawing (<see cref="DoorHatch"/>), to the other station.</summary>
+    public const string ChairliftChair = "chairlift-chair";
     public const string Peaks3Rail = "peaks3-rail";
     public const string Peaks3Tuft = "peaks3-tuft";
     public const string FortWall = "fort-wall";
@@ -797,7 +800,7 @@ public static class PropKinds
         LoungeWingChair, LoungeClothTable, LoungeLampTable, LoungeDrinksTable, LoungeLeafyPlant, LoungeStandingLamp, LoungeYarnCabinet, LoungeKoiCabinet,
         ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag, PeaksSlideStart1, PeaksSlideStart2, PeaksSlideStart3, PeaksSlideStart4,
-        Peaks3Start1, Peaks3Start2, Peaks3Start3, Peaks3Start4, Peaks3TubePile, Peaks3Tube, Peaks3PlankBench, Peaks3PawPost, Peaks3LiftWheel, Peaks3Rail, Peaks3Tuft,
+        Peaks3Start1, Peaks3Start2, Peaks3Start3, Peaks3Start4, Peaks3TubePile, Peaks3Tube, Peaks3PlankBench, Peaks3PawPost, Peaks3LiftWheel, ChairliftChair, Peaks3Rail, Peaks3Tuft,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, FortBalloonTarget, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,

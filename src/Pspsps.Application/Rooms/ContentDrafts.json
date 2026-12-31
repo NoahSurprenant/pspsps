@@ -138797,7 +138797,7 @@
             "kind": "village2-tube-pile",
             "spot": {
               "x": -3,
-              "z": 1.5
+              "z": -0.2
             },
             "radius": 2.2,
             "facing": 0,
@@ -138929,7 +138929,7 @@
           {
             "kind": "shore-tubes",
             "spot": {
-              "x": 1,
+              "x": 1.8,
               "z": -0.4
             },
             "radius": 0.8,
@@ -138938,8 +138938,8 @@
           {
             "kind": "shore-tubes",
             "spot": {
-              "x": -0.6,
-              "z": -1.4
+              "x": 0.2,
+              "z": -1.2
             },
             "radius": 0.8,
             "facing": 0.9
@@ -138997,7 +138997,7 @@
             "kind": "shore-pine",
             "spot": {
               "x": -12.2,
-              "z": -4.4
+              "z": -6.6
             },
             "radius": 1.25,
             "facing": 2.1,
@@ -139141,6 +139141,18 @@
             "toRoom": "wildpaw-glade",
             "toDoor": "peakside-village",
             "inset": 1.2
+          },
+          {
+            "id": "scratching-peaks",
+            "edge": "West",
+            "offset": 5.2,
+            "toRoom": "scratching-peaks",
+            "toDoor": "peakside-village",
+            "inset": 11.1,
+            "hatch": {
+              "kind": "chairlift-chair",
+              "facing": 0
+            }
           }
         ],
         "place": {
@@ -175685,8 +175697,8 @@
           {
             "kind": "shore-pine",
             "spot": {
-              "x": 14.6,
-              "z": 6.1
+              "x": 14.8,
+              "z": 0.4
             },
             "radius": 1.25,
             "facing": 0.8,
@@ -175696,7 +175708,7 @@
             "kind": "shore-pine",
             "spot": {
               "x": 15.4,
-              "z": 8.9
+              "z": -3
             },
             "radius": 1.25,
             "facing": 1.9,
@@ -175876,7 +175888,7 @@
           {
             "kind": "peaks3-tuft",
             "spot": {
-              "x": 3.6,
+              "x": 5,
               "z": 7.4
             },
             "radius": 0.4,
@@ -175910,7 +175922,20 @@
             "facing": 5
           }
         ],
-        "doors": [],
+        "doors": [
+          {
+            "id": "peakside-village",
+            "edge": "North",
+            "offset": 2.9,
+            "toRoom": "peakside-village",
+            "toDoor": "scratching-peaks",
+            "inset": 4.1,
+            "hatch": {
+              "kind": "chairlift-chair",
+              "facing": 0
+            }
+          }
+        ],
         "place": {
           "x": 0,
           "z": 5
@@ -438912,6 +438937,161 @@
             -0.85
           ],
           "colour": "#e2c25e"
+        }
+      ]
+    },
+    {
+      "kind": "chairlift-chair",
+      "size": 1,
+      "parts": [
+        {
+          "shape": "box",
+          "width": 1.2,
+          "height": 0.14,
+          "depth": 0.6,
+          "at": [
+            0,
+            0.43,
+            0
+          ],
+          "colour": "#d8423a"
+        },
+        {
+          "shape": "box",
+          "width": 1.2,
+          "height": 0.6,
+          "depth": 0.12,
+          "at": [
+            0,
+            0.92,
+            0.32
+          ],
+          "colour": "#d8423a"
+        },
+        {
+          "shape": "box",
+          "width": 1.22,
+          "height": 0.1,
+          "depth": 0.14,
+          "at": [
+            0,
+            1.24,
+            0.32
+          ],
+          "colour": "#a8322c"
+        },
+        {
+          "shape": "box",
+          "width": 0.1,
+          "height": 0.4,
+          "depth": 0.62,
+          "at": [
+            -0.64,
+            0.66,
+            0
+          ],
+          "colour": "#3b3442"
+        },
+        {
+          "shape": "box",
+          "width": 0.1,
+          "height": 0.4,
+          "depth": 0.62,
+          "at": [
+            0.64,
+            0.66,
+            0
+          ],
+          "colour": "#3b3442"
+        },
+        {
+          "shape": "box",
+          "width": 0.08,
+          "height": 0.36,
+          "depth": 0.08,
+          "at": [
+            -0.45,
+            0.2,
+            -0.3
+          ],
+          "colour": "#8a9399"
+        },
+        {
+          "shape": "box",
+          "width": 0.08,
+          "height": 0.36,
+          "depth": 0.08,
+          "at": [
+            0.45,
+            0.2,
+            -0.3
+          ],
+          "colour": "#8a9399"
+        },
+        {
+          "shape": "box",
+          "width": 1.1,
+          "height": 0.07,
+          "depth": 0.18,
+          "at": [
+            0,
+            0.06,
+            -0.34
+          ],
+          "colour": "#8a9399"
+        },
+        {
+          "shape": "box",
+          "width": 0.11,
+          "height": 4.6,
+          "depth": 0.11,
+          "at": [
+            0,
+            3.6,
+            0.44
+          ],
+          "colour": "#8a9399"
+        },
+        {
+          "shape": "box",
+          "width": 0.5,
+          "height": 0.12,
+          "depth": 0.14,
+          "at": [
+            0,
+            1.34,
+            0.42
+          ],
+          "colour": "#3b3442"
+        },
+        {
+          "shape": "box",
+          "width": 0.3,
+          "height": 0.2,
+          "depth": 0.5,
+          "at": [
+            0,
+            5.95,
+            0.25
+          ],
+          "colour": "#3b3442"
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.3,
+          "height": 0.12,
+          "at": [
+            0,
+            6.08,
+            0.05
+          ],
+          "colour": "#f6c84a",
+          "sides": 10,
+          "turn": [
+            1.5708,
+            0,
+            0
+          ]
         }
       ]
     }

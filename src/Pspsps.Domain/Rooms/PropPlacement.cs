@@ -139,7 +139,7 @@ public static class PropPlacement
 
     /// <summary>
     /// The prop that draws the building <paramref name="door"/> leads into (the Beach's lighthouse), which may stand over
-    /// it: a door that is no hatch nor stairs and stands further in from its edge than an edge's doorway does is that
+    /// it (a chairlift's station, which its waiting chair hangs from, too): a door that is no hatch nor stairs and stands further in from its edge than an edge's doorway does is that
     /// building's doorway, and the building is the prop whose circle holds it (the nearest, if more do). Null for any
     /// other door, or one no prop stands over. The building still keeps off the spot a cat comes out at.
     /// </summary>
@@ -147,7 +147,7 @@ public static class PropPlacement
     {
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(door);
-        if (door.Hatch is { IsFront: false } || door.Stairs || door.Edge is not { } edge)
+        if (door.Hatch is { IsFront: false, IsLift: false } || door.Stairs || door.Edge is not { } edge)
         {
             return null;
         }
