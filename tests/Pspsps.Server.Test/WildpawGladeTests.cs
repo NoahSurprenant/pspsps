@@ -198,7 +198,12 @@ public sealed class WildpawGladeTests
         var expectedProps = propsBefore.Select(prop => (prop.Kind, prop.Spot.X, prop.Spot.Z) switch
         {
             (PropKinds.ShoreSignpost, 1.6, 6.6) => prop with { Spot = new Position(2, 6.6), Block = 0.45 },
-            (PropKinds.Dock2ArrowSign, 3.6, 6.9) => prop with { Block = 0.45 },
+            (PropKinds.Dock2ArrowSign, 3.6, 6.9) => prop with { Spot = new Position(3.6, 7.1), Block = 0.45 },
+            // Out of the way of the chairlift and the walks to it (ChairliftTests).
+            (PropKinds.Village2TubePile, -3, 1.5) => prop with { Spot = new Position(-2, 0.1) },
+            (PropKinds.ShoreTubes, -0.6, -1.4) => prop with { Spot = new Position(0.9, -1.6) },
+            (PropKinds.ShoreTubes, 1, -0.4) => prop with { Spot = new Position(2, -0.4) },
+            (PropKinds.ShorePine, -12.2, -4.4) => prop with { Spot = new Position(-12.2, -6.6) },
             _ => prop,
         }).ToList();
         var stripNow = partsNow[strip]?.Deserialize<PropPart>(ContentFile.Json) ?? throw new InvalidOperationException("no strip");
@@ -232,7 +237,7 @@ public sealed class WildpawGladeTests
     [Test]
     public void TheVillagesOtherDoors_AreAtTheirBuildings()
     {
-        var doors = Layout(Village).Doors.Where(door => door.Id != Glade).Select(door => (door.Id, door.Edge, door.Offset, door.ToRoom, door.ToDoor, door.Inset));
+        var doors = Layout(Village).Doors.Where(door => door.Id != Glade && door.Hatch?.IsLift != true).Select(door => (door.Id, door.Edge, door.Offset, door.ToRoom, door.ToDoor, door.Inset));
 
         Assert.That(doors, Is.EqualTo(new[]
         {

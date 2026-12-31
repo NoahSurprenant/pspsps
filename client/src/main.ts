@@ -60,8 +60,10 @@ import { Curtain, whenCovered } from "./curtain";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
 import { readoutAsked, scaleAsked } from "./scaleAsked";
+import { arrivalChair, isChairlift } from "./chairlift";
 import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
 import { Walker } from "./walker";
+import { WalkGoal } from "./walkMark";
 import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
@@ -154,7 +156,8 @@ async function makeStage(): Promise<RoomScene> {
     }
   });
   const floorTapped = (x: number, z: number, straight: boolean, doors = true): void => {
-    if (!room) {
+    // On the chairlift the cat stays in its chair.
+    if (!room || scene?.riding) {
       return;
     }
     // The mark goes where the cat will stop: on the tap when there is a way to it (round a rock, if need be), else short
@@ -244,7 +247,7 @@ const houseKeeper = new HouseKeeper({
 // The walk to a door (which goes through it once the cat gets there) or to the catalogue stand (which opens it).
 const doorWalks = new DoorWalks((door) => scene?.openFor(door));
 const walkKeys = new WalkKeys(
-  () => !!room && !decorating && !overlay.openDialogFor && !picking && loads === 0,
+  () => !!room && !decorating && !overlay.openDialogFor && !picking && loads === 0 && !scene?.riding,
   walkByKey,
 );
 // The dark cover over the room while the cat goes through a door; none with reduced motion.
@@ -288,6 +291,8 @@ declare global {
       walk(x: number, z: number): void;
       /** Where a cat in the room is drawn on the floor now, as it walks (not where it is walking to). */
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
+      /** Whether the player's cat is drawn riding the chairlift. */
+      riding(): boolean;
       /** Where the pitch's ball (or puck) is drawn in the world now; undefined where there is none. */
       ballDrawnAt(): { x: number; z: number } | undefined;
       /** Where a cat in the room is on the page, to click it. */
@@ -335,6 +340,7 @@ window.pspsps = {
   screenPoint: (x, z) => scene?.screenPoint(x, z),
   walk: (x, z) => walkHook?.(x, z),
   catDrawnAt: (playerId) => scene?.positionOf(playerId),
+  riding: () => scene?.riding ?? false,
   ballDrawnAt: () => scene?.ballDrawnAt(),
   catOnScreen: (playerId) => scene?.screenPositionOf(playerId),
   wearing: (playerId) => scene?.wearingOf(playerId),
@@ -779,6 +785,7 @@ function showFishButton(): void {
 
 /** Walks the player's cat to the pond's edge (or to <stand>, the foot of a jetty) and casts: once, however many clicks. */
 async function fish(stand?: { x: number; z: number }): Promise<void> {
+  if (scene?.riding) return;
   const cat = me && room?.cats.get(me.id);
   const chunks = room?.snapshot.chunks;
   const pond = chunks && cat ? nearestPond(chunks.map(place), cat) : room?.snapshot.pond;
@@ -822,7 +829,8 @@ function leftWith(coins: number): void {
 }
 
 function markWalk(x: number, z: number): void {
-  overlay.markWalk(() => scene?.screenPoint(x, z));
+  const goal = new WalkGoal(x, z);
+  overlay.markWalk(() => scene?.screenPoint(x, z), () => goal.wanted(me && scene?.positionOf(me.id), walker.count, performance.now()));
 }
 
 // The player's walk going, leg by leg, when something stands in the straight way.
@@ -906,7 +914,7 @@ async function walkByKey(dx: number, dz: number): Promise<void> {
  */
 async function goThrough(door: DoorView): Promise<void> {
   const view = scene;
-  if (!room || !me || !view) {
+  if (!room || !me || !view || view.riding) {
     return;
   }
   walkKeys.stop();
@@ -937,6 +945,8 @@ async function goThrough(door: DoorView): Promise<void> {
  * waits only for the room, not for the curtain to lift.
  */
 async function throughDoor(door: DoorView, here: Room | undefined, view: RoomScene): Promise<void> {
+  // With reduced motion the lift is gone through like any door, and the cat is there at once.
+  if (isChairlift(door) && !matchMedia("(prefers-reduced-motion: reduce)").matches) return rideLift(door, here, view);
   const { token, down } = curtain.close();
   try {
     const owner = houseOwnerOf(door);
@@ -944,6 +954,19 @@ async function throughDoor(door: DoorView, here: Room | undefined, view: RoomSce
   } finally {
     void view.drawn().then(() => curtain.lift(token));
   }
+}
+
+/**
+ * Up or down the chairlift from <here>: the server moves the cat, the world is drawn round where it now is, and the ride
+ * from the chair it left is drawn over that. No curtain: the ride is the way there. A lift that refuses the cat draws none.
+ */
+async function rideLift(door: DoorView, here: Room | undefined, view: RoomScene): Promise<void> {
+  const from = here?.snapshot.roomId;
+  await load(() => connection.goThroughDoor(door.id), here);
+  const arrived = room;
+  if (!arrived || !from || !me || arrived.snapshot.roomId !== door.toRoomId) return;
+  const chair = arrivalChair(worldDoors(arrived.snapshot, me.id), from);
+  if (chair) view.ride(me.id, door, chair);
 }
 
 /** Reels the line in, once however many clicks and keys: the catch (or why not) as a toast, and the coins it paid. */
@@ -1583,7 +1606,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
     }
   };
   const activity = async (prop: PropView) => {
-    if (room !== shown || picking || !me) return;
+    if (room !== shown || picking || !me || view.riding) return;
     walkKeys.stop();
     doorWalks.callOff();
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, homes);
@@ -1801,6 +1824,8 @@ async function load(
 ): Promise<void> {
   walkKeys.stop();
   lastPlace = placeNow() ?? lastPlace;
+  // Going anywhere else ends a ride under way.
+  scene?.endRide();
   room = undefined;
   loads++;
   try {

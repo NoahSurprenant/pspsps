@@ -1109,8 +1109,12 @@ export class Overlay {
     document.title = pageTitle();
   }
 
-  /** A brief ring where a click or tap sent the cat, in pixels from the canvas's top left. */
-  markWalk(point: () => { x: number; y: number } | undefined): void {
+  /**
+   * A brief ring where a click or tap sent the cat, in pixels from the canvas's top left, and a small mark that stays
+   * there for as long as <wanted> says.
+   */
+  markWalk(point: () => { x: number; y: number } | undefined, wanted: () => boolean): void {
+    this.markGoal(point, wanted);
     this.root.querySelector(".walk-marker")?.remove();
     const marker = el("div", { className: "walk-marker" });
     marker.setAttribute("aria-hidden", "true");
@@ -1126,6 +1130,28 @@ export class Overlay {
     follow();
     // As long as its animation in style.css.
     onceSeenFor(580, () => marker.remove());
+  }
+
+  private markGoal(point: () => { x: number; y: number } | undefined, wanted: () => boolean): void {
+    this.root.querySelector(".walk-goal")?.remove();
+    const goal = el("div", { className: "walk-goal" });
+    goal.setAttribute("aria-hidden", "true");
+    goal.hidden = true;
+    this.root.append(goal);
+    // From the next frame: the walk this marks is begun just after.
+    const follow = () => {
+      if (!goal.isConnected) return;
+      const position = point();
+      if (!position || !wanted()) {
+        goal.remove();
+        return;
+      }
+      goal.hidden = false;
+      goal.style.left = `${position.x}px`;
+      goal.style.top = `${position.y}px`;
+      requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
   }
 
   showMap(room: RoomSnapshot, travel: (id: string) => void, homes: HomesActions, ownHome = false): void {

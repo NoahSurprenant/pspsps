@@ -273,7 +273,10 @@ test("clicking beyond the square walks to its edge and marks the destination", a
   await watchRing(page);
   await tapFloor(page, 13, 0);
   await expect.poll(() => ringSeenFor(page)).toBeGreaterThan(500);
+  // The ring has gone; the mark of where the cat is going stays until it gets there.
+  await expect(page.locator(".walk-goal")).toBeVisible();
   await expect.poll(async () => (await cats(page))[me]?.x).toBeCloseTo(12);
+  await expect(page.locator(".walk-goal")).toHaveCount(0);
   // The browser sends the click in screen pixels, so allow for rounding after projecting it back into the room.
   expect(Math.abs(((await cats(page))[me]?.z ?? Infinity) - 4 / 13)).toBeLessThan(0.12);
   await expect(page.locator(".walk-marker")).toHaveCount(0);

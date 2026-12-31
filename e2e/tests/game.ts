@@ -284,7 +284,7 @@ declare global {
             props: { kind: string; x: number; z: number; radius: number }[] | null;
             doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string; back?: number | null }[];
             pond?: { x: number; z: number; radius: number } | null;
-            chunks?: { roomId?: string; x: number; z: number; pond?: { x: number; z: number; radius: number } | null; walkable?: { corners: { x: number; z: number }[] }[] | null; props?: { kind: string; x: number; z: number; block?: number }[] }[] | null;
+            chunks?: { roomId?: string; doors?: { x: number; z: number; hatch?: string | null }[]; x: number; z: number; pond?: { x: number; z: number; radius: number } | null; walkable?: { corners: { x: number; z: number }[] }[] | null; props?: { kind: string; x: number; z: number; block?: number }[] }[] | null;
             weather?: { kind: string; winter: boolean; since: string; until: string; seed: number } | null;
           };
         }
@@ -295,6 +295,7 @@ declare global {
       screenPoint(x: number, z: number): { x: number; y: number } | undefined;
       walk(x: number, z: number): void;
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
+      riding(): boolean;
       ballDrawnAt(): { x: number; z: number } | undefined;
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
       wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string; hand?: string } | undefined;

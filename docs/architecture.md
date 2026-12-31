@@ -125,7 +125,13 @@ to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are
 gold frame drawn in each floor's left wall are two pairs of gold doors, each a hatch ("Ride the elevator to"), one to each other floor, with a picture of where it goes over them and in the car behind: a bell for the
 lobby, a drop of water for the Spa, a sun for the Roof (`hotel-lift-to-lobby`, `-spa`, `-roof`). The lobby also has a door in its right wall to the Pet Shop, which comes out of the
 stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
-the Frost Pavilion, whose gate leads back to the Plaza by the park gate at its back left, up a path of its own. The wooden
+the Frost Pavilion, whose gate leads back to the Plaza by the park gate at its back left, up a path of its own. The
+chairlift joins Peakside Village and the summit of Scratching Peaks, which no walk joins directly (the long way is by the
+Dock and the Beach): at each station a chair waits, swaying, a door drawn as a hatch (`chairlift-chair`), ridden by
+walking onto it, by a tap on it or on its station, or by its keyboard button ("Ride the chairlift to"). The server takes
+the cat through it like any door, so it is at the other station at once, and a tab that reconnects lands there; the ride
+is drawn after, for the rider alone (`client/src/chairlift.ts`), and not with reduced motion. Others see the cat leave
+and arrive. A station's prop stands over its chair as a building does its door (`PropPlacement.BuildingOf`). The wooden
 arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map, by the
 path through it. A terrace can have the edges of its steps lit in a colour (`RoomTerrace.Edge`). A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
 as a room of the open world does in its chunk: the glade's feast table stands up on a round plateau. A room's floor is drawn
