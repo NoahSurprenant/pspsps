@@ -2208,17 +2208,20 @@ export class RoomScene {
     });
   }
 
+  // Draws the cat of <playerId> on the chairlift, sitting, if it is riding; false once it walks again.
+  private stepRider(playerId: string, cat: CatOnScreen, seconds: number, now: number): boolean {
+    if (this.rideState?.playerId !== playerId) return false;
+    this.seatRider(cat, seconds);
+    if (!this.rideState) return false;
+    this.drawLook(playerId, cat, false, now, "sit");
+    return true;
+  }
+
   private step(seconds: number): void {
     const now = performance.now();
     this.stepBall(seconds, now);
     for (const [playerId, cat] of this.cats) {
-      if (this.rideState?.playerId === playerId) {
-        this.seatRider(cat, seconds);
-        if (this.rideState) {
-          this.drawLook(playerId, cat, false, now, "sit");
-          continue;
-        }
-      }
+      if (this.stepRider(playerId, cat, seconds, now)) continue;
       const raised = this.chunks ? worldHeight(this.chunks, cat.root.position) : 0;
       cat.root.position.y += (raised - cat.root.position.y) * Math.min(1, seconds * climbSpeed);
       const offset = cat.target.subtract(cat.root.position);

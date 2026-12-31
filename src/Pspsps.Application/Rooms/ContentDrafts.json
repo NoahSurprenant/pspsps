@@ -138796,8 +138796,8 @@
           {
             "kind": "village2-tube-pile",
             "spot": {
-              "x": -3,
-              "z": -0.2
+              "x": -2,
+              "z": 0.1
             },
             "radius": 2.2,
             "facing": 0,
@@ -138911,7 +138911,7 @@
             "kind": "dock2-arrow-sign",
             "spot": {
               "x": 3.6,
-              "z": 6.9
+              "z": 7.1
             },
             "radius": 0.9,
             "facing": 3.1416,
@@ -138929,7 +138929,7 @@
           {
             "kind": "shore-tubes",
             "spot": {
-              "x": 1.8,
+              "x": 2,
               "z": -0.4
             },
             "radius": 0.8,
@@ -138938,8 +138938,8 @@
           {
             "kind": "shore-tubes",
             "spot": {
-              "x": 0.2,
-              "z": -1.2
+              "x": 0.9,
+              "z": -1.6
             },
             "radius": 0.8,
             "facing": 0.9
@@ -175698,7 +175698,7 @@
             "kind": "shore-pine",
             "spot": {
               "x": 14.8,
-              "z": 0.4
+              "z": -0.8
             },
             "radius": 1.25,
             "facing": 0.8,
@@ -175926,10 +175926,10 @@
           {
             "id": "peakside-village",
             "edge": "North",
-            "offset": 2.9,
+            "offset": 2.5,
             "toRoom": "peakside-village",
             "toDoor": "scratching-peaks",
-            "inset": 4.1,
+            "inset": 4,
             "hatch": {
               "kind": "chairlift-chair",
               "facing": 0
