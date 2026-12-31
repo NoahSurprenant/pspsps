@@ -44,10 +44,10 @@ describe("coveredTrails", () => {
 
 describe("how far a trail is followed", () => {
   it("finds what stands on the way well into the room the path reaches", () => {
-    // The path ends at the east room's edge, 9 m east of the west room's middle.
-    const rock: Part = { shape: "box", at: [13.5, 0.4, 0], width: 0.9, height: 0.8, depth: 0.9, colour: "#565a62" };
+    // Drawn by the east room, 4.5 m past the path's end.
+    const rock: Part = { shape: "box", at: [-0.5, 0.4, 0], width: 0.9, height: 0.8, depth: 0.9, colour: "#565a62" };
 
-    expect(coveredTrails([west([rock]), east])).toHaveLength(1);
+    expect(coveredTrails([west(), { ...east, parts: [rock] }])).toHaveLength(1);
   });
 
   it("finds what stands on a narrow way between rooms that touch, with no path", () => {
