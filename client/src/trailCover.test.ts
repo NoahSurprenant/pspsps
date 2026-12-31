@@ -42,6 +42,25 @@ describe("coveredTrails", () => {
   });
 });
 
+describe("how far a trail is followed", () => {
+  it("finds what stands on the way well into the room the path reaches", () => {
+    // The path ends at the east room's edge, 9 m east of the west room's middle.
+    const rock: Part = { shape: "box", at: [13.5, 0.4, 0], width: 0.9, height: 0.8, depth: 0.9, colour: "#565a62" };
+
+    expect(coveredTrails([west([rock]), east])).toHaveLength(1);
+  });
+
+  it("finds what stands on a narrow way between rooms that touch, with no path", () => {
+    const south: Scenery = {
+      room: { id: "south", layout: { width: 20, depth: 10, place: { x: 0, z: 0 }, walkable: [[{ x: -10, z: -5 }, { x: 10, z: -5 }, { x: 10, z: 2 }, { x: 4, z: 2 }, { x: 4, z: 5 }, { x: 1, z: 5 }, { x: 1, z: 2 }, { x: -10, z: 2 }]] }, look: {} },
+      parts: [{ shape: "ball", at: [2.5, 0, 3], diameter: 2, height: 1.9, colour: "#7fc46a" }],
+    };
+    const north: Scenery = { room: { id: "north", layout: { width: 20, depth: 10, place: { x: 0, z: 5 } }, look: {} }, parts: [] };
+
+    expect(coveredTrails([south, north])[0]).toContain("south to north");
+  });
+});
+
 describe("the open world's trails", () => {
   it.each([null, ...placed.flatMap(({ look }) => (look.backdrop.seasons ?? []).map((season) => season.look))])("are all in plain sight (season %s)", (season) => {
     const found = coveredTrails(placed.map((room) => ({ room, parts: partsIn(room.look.backdrop, season) })));

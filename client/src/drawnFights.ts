@@ -140,6 +140,7 @@ export interface RoomPlan {
     width: number; depth: number; place?: { x: number; z: number };
     paths?: readonly { edge: string; offset: number; width: number; length: number }[];
     terraces?: TerraceView[];
+    walkable?: readonly (readonly FloorPoint[])[];
     blocked?: readonly (readonly FloorPoint[])[];
     props?: { kind: string; spot: { x: number; z: number }; radius: number; facing?: number }[];
     doors?: { id: string; edge: string; offset: number; inset?: number; width?: number; stairs?: boolean; hatch?: { kind: string; facing?: number } }[];
