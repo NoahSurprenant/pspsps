@@ -15,6 +15,11 @@ export interface Walking {
 export class Walker {
   private walks = 0;
 
+  /** How many walks were begun or called off so far. */
+  get count(): number {
+    return this.walks;
+  }
+
   /** Whatever the cat does next instead: the walk going, if any, sends no more legs. */
   callOff(): void {
     this.walks += 1;
