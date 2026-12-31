@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onceSeenFor } from "./walkMark";
+import { onceSeenFor, WalkGoal } from "./walkMark";
 
 /** Frames and timers that run only when told to, in the order asked for. */
 function held() {
@@ -30,5 +30,28 @@ describe("the ring where a tap sent the cat", () => {
 
     page.timers[0]?.run();
     expect(gone).toBe(true);
+  });
+});
+
+describe("the mark of where a long walk goes", () => {
+  it("stays while the cat is on its way, and goes once it is there", () => {
+    const goal = new WalkGoal(10, 0);
+    expect(goal.wanted({ x: 0, z: 0 }, 1, 0)).toBe(true);
+    expect(goal.wanted({ x: 6, z: 0 }, 1, 5000)).toBe(true);
+    expect(goal.wanted({ x: 9.9, z: 0 }, 1, 6000)).toBe(false);
+  });
+
+  it("waits out a pause at a corner, and goes when the cat has stopped short", () => {
+    const goal = new WalkGoal(10, 0);
+    expect(goal.wanted({ x: 4, z: 0 }, 1, 0)).toBe(true);
+    expect(goal.wanted({ x: 4, z: 0 }, 1, 1000)).toBe(true);
+    expect(goal.wanted({ x: 4, z: 0 }, 1, 1600)).toBe(false);
+  });
+
+  it("goes when the cat is sent somewhere else, or is gone", () => {
+    const goal = new WalkGoal(10, 0);
+    expect(goal.wanted({ x: 0, z: 0 }, 1, 0)).toBe(true);
+    expect(goal.wanted({ x: 1, z: 0 }, 2, 100)).toBe(false);
+    expect(new WalkGoal(10, 0).wanted(undefined, 1, 0)).toBe(false);
   });
 });

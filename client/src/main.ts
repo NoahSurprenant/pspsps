@@ -62,6 +62,7 @@ import { stepInRoom } from "./walking";
 import { readoutAsked, scaleAsked } from "./scaleAsked";
 import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
 import { Walker } from "./walker";
+import { WalkGoal } from "./walkMark";
 import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
@@ -822,7 +823,8 @@ function leftWith(coins: number): void {
 }
 
 function markWalk(x: number, z: number): void {
-  overlay.markWalk(() => scene?.screenPoint(x, z));
+  const goal = new WalkGoal(x, z);
+  overlay.markWalk(() => scene?.screenPoint(x, z), () => goal.wanted(me && scene?.positionOf(me.id), walker.count, performance.now()));
 }
 
 // The player's walk going, leg by leg, when something stands in the straight way.
