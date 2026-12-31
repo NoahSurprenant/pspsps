@@ -25,7 +25,8 @@ public sealed class MapRulesTests
         var breaks = new List<string>();
         foreach (var (id, layout) in layouts.Where(l => onMap.ContainsKey(l.Key)))
         {
-            foreach (var door in layout.Doors.Where(d => onMap.ContainsKey(d.ToRoom)))
+            foreach (var door in // A chairlift is ridden, not a doorway in a wall: which edge its chair is measured from says only where a cat steps off.
+            layout.Doors.Where(d => onMap.ContainsKey(d.ToRoom) && d.Hatch?.IsLift != true))
             {
                 var from = onMap[id];
                 var to = onMap[door.ToRoom];

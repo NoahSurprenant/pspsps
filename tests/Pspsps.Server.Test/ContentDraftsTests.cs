@@ -1124,7 +1124,8 @@ public sealed class ContentDraftsTests
             foreach (var room in outdoor)
             {
                 Assert.That(layouts[room].Place, Is.Not.Null, $"{room} has no place on the world grid");
-                Assert.That(layouts[room].Doors.Where(door => outdoor.Contains(door.ToRoom)), Is.Empty, $"{room} has a door to another outdoor room: walk there instead");
+                // But for the chairlift, which is ridden over ground no cat walks straight across.
+                Assert.That(layouts[room].Doors.Where(door => outdoor.Contains(door.ToRoom) && door.Hatch?.IsLift != true), Is.Empty, $"{room} has a door to another outdoor room: walk there instead");
             }
         });
     }
