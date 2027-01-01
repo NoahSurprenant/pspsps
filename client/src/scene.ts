@@ -30,6 +30,9 @@ import { wildlife } from "./wildlife";
 import { pondLife } from "./pondLife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
+import { CameraTurn, followWeight, hiddenSides, turnedStep } from "./cameraTurn";
+import { showView } from "./drawnFaces";
+import { SeeThrough, standsTall } from "./seeThrough";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sameDoor, sealedTo } from "./doors";
@@ -98,6 +101,7 @@ const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the dec
 /** Whether a prop is drawn apart from the still decor: moved by the server (the pitch's ball), or a target that wobbles when hit. */
 const drawnApart = (kind: string): boolean => movingKinds.has(kind) || targetKinds.has(kind) || gardenKinds.has(kind);
 const walkSpeed = 4; // metres per second
+const backdropReach = 0.3; // metres inside a floor's edge the backdrop's wall things stand
 const turfTile = 8; // metres of slope one painted tile of turf covers
 const turfPixelsPerMetre = 40;
 const chairHangsFrom = 6; // metres above its foot, at the station's wheel
@@ -261,6 +265,12 @@ export class RoomScene {
   private inset = 0;
   private refit: () => void = () => {};
   private zoom: number | undefined;
+  // The angle the player has turned the camera to: kept from room to room.
+  private readonly turn = new CameraTurn();
+  // The usual tilt for the screen's shape, which a drag tips from.
+  private usualPitch = cameraPitch;
+  // What stands before the cat on a turned view, in the room showing.
+  private seeThrough = new SeeThrough();
   // How much nearer than that it is for now (closeUp).
   private nearer = 1;
   /**
@@ -405,6 +415,26 @@ export class RoomScene {
     if (factor !== 1) {
       this.changeZoom(factor);
     }
+  }
+
+  /** The middle button dragged <dx> right and <dy> down: the camera goes round the cat, and up or down. */
+  turnBy(dx: number, dy: number): void {
+    this.turn.drag(dx, dy, this.usualPitch);
+  }
+
+  /** Back to the usual view. */
+  resetTurn(): void {
+    this.turn.reset();
+  }
+
+  /** How far the camera shows turned round and tipped from the usual view, in radians. */
+  get turned(): { yaw: number; tilt: number } {
+    return { yaw: this.turn.yaw, tilt: this.turn.tilt };
+  }
+
+  /** A step by key (<dx> right, <dz> up the screen) as a step across the floor, on the view as it is turned. */
+  stepDirection(dx: number, dz: number): [number, number] {
+    return turnedStep(dx, dz, this.turn.yaw);
   }
 
   /** A tap on the floor; <straight> when it asks for a straight walk, round nothing (the right mouse button). */
@@ -625,6 +655,7 @@ export class RoomScene {
     paintings.room(room.roomId);
     shapes.room(room.roomId);
     this.scene = new Scene(this.engine);
+    this.seeThrough = new SeeThrough();
     this.groundPatches = 0;
     this.doorLabels.length = 0;
     this.hatches.length = 0;
@@ -664,7 +695,7 @@ export class RoomScene {
         return undefined;
       });
 
-    // Keep the viewing direction steady while zooming and following the cat.
+    // The viewing direction stays as the player left it while zooming and following the cat.
     const camera = new ArcRotateCamera("camera", -Math.PI / 2, cameraPitch, 1, Vector3.Zero(), this.scene);
     camera.fov = fieldOfView;
     // The open world: every outdoor room in place, and a camera that follows the cat over all of it. A room alone is the
@@ -679,9 +710,14 @@ export class RoomScene {
     if (!arrival) {
       throw new Error("The room has no floor.");
     }
-    const view = world ? openView : room;
     let aspect = this.engine.getAspectRatio(camera);
+    const view = world ? openView : room;
     let fitted = cameraRadius(aspect, view.width, view.depth);
+    // The angle alone changes as the camera is turned: how far back it stands stays as the player has it.
+    const angle = () => {
+      camera.alpha = -Math.PI / 2 + this.turn.yaw;
+      camera.beta = this.turn.pitch(this.usualPitch);
+    };
     const aim = () => {
       const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
       if (world) {
@@ -695,14 +731,17 @@ export class RoomScene {
       // Its front edge just over the bars along the bottom, which stand as tall on any screen.
       const lift = frontEdgeLift(this.engine.getRenderingCanvas()?.clientHeight);
       const focus = cameraFocus(room, cat, aspect, camera.radius, fitted, lift);
-      camera.target.set(focus.x, 0, focus.z);
+      // The usual view keeps the room's front and back where they look best; a turned one follows the cat.
+      const turned = camera.radius < fitted && cat ? followWeight(this.turn.yaw, this.turn.tilt) : 0;
+      camera.target.set(focus.x + ((cat?.x ?? 0) - focus.x) * turned, 0, focus.z + ((cat?.z ?? 0) - focus.z) * turned);
     };
     const fit = () => {
       const share = this.shareCovered();
       camera.viewport = new Viewport(0, share, 1, 1 - share);
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);
-      camera.beta = roomPitch(aspect);
+      this.usualPitch = roomPitch(aspect);
+      angle();
       camera.radius = zoomRadius(fitted, (this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room)) * this.nearer);
       camera.target.setAll(0);
       aim();
@@ -765,6 +804,7 @@ export class RoomScene {
     }
     this.light(world !== undefined, arrival, skies.get(arrival.roomId) ?? sky, camera.beta);
     this.houses = this.housesOn(chunks, room.lane ?? []);
+    this.outdoorLight?.face(this.turn.yaw, camera.beta);
     this.showWeather(room.worldId);
 
     // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door the
@@ -774,10 +814,12 @@ export class RoomScene {
     // through it, unless it has just refused the cat (DoorWalks.doorTaken). A tap that would only walk, but lands a fingertip from a cat (<near>),
     // opens that cat's card instead: cats are small to hit.
     this.tap = (picks, outside, straight = false, near) => {
-      const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
+      let hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
       // The still furniture and its changing parts, and the targets: a walking tap on a target goes beside it, as on any prop.
       const decor: (AbstractMesh | undefined)[] = [...this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh), ...(this.gardens?.meshes ?? [])];
+      // What is seen through takes no tap: it goes on to what is seen behind it.
+      hits = hits.filter((pick) => !(pick.pickedPoint && (decor.includes(pick.pickedMesh ?? undefined) || floors.has(pick.pickedMesh as AbstractMesh)) && this.seeThrough.at(pick.pickedPoint) > 0.5));
       if (this.editing) {
         this.editTap(hits, floors, decor);
         return;
@@ -828,7 +870,8 @@ export class RoomScene {
           const ray = this.scene.createPickingRay(x, y, Matrix.Identity(), camera);
           if (world) {
             // Past the floor's edge: the nearest spot of the world's floor under where the tap points.
-            const distance = ray.direction.y < -0.0001 ? -ray.origin.y / ray.direction.y : 0;
+            // At or above the horizon (a view turned low): far ahead.
+            const distance = ray.direction.y < -0.0001 ? -ray.origin.y / ray.direction.y : 1000;
             return clampToWorld(world, { x: ray.origin.x + ray.direction.x * distance, z: ray.origin.z + ray.direction.z * distance });
           }
           return sceneryTarget(cat, ray, room);
@@ -869,7 +912,13 @@ export class RoomScene {
       }
       this.decorSeconds += seconds;
       this.decorLights?.step(seconds);
+      if (this.turn.step(seconds)) {
+        angle();
+        this.outdoorLight?.face(this.turn.yaw, camera.beta);
+      }
       aim();
+      this.showFaces(world ? undefined : room);
+      this.seeToCat(camera);
       const weather = this.weatherShow?.step(seconds, Date.now(), camera.target, camera.radius);
       this.outdoorLight?.update(this.litHour(), weather);
       if (this.outdoorLight) this.weatherShow?.colourRain(this.outdoorLight.rain);
@@ -888,6 +937,28 @@ export class RoomScene {
     }
     aim();
     this.onShown();
+  }
+
+  /**
+   * Draws each mesh's triangles for the view as it is (drawnFaces.ts): in a room alone (<floor>), turned, without the walls
+   * on the camera's side.
+   */
+  private showFaces(floor: { width: number; depth: number } | undefined): void {
+    const turned = this.turn.turned;
+    const hidden = turned && floor ? hiddenSides(this.turn.yaw) : 0;
+    for (const mesh of this.scene.meshes) {
+      const faces = (mesh.metadata as { faces?: unknown } | null)?.faces;
+      // Only what stands where it was built can be told to be a wall. The backdrop stands round the floor, its wall things
+      // just inside it; of the props' mesh only the back wall is past it.
+      if (faces) showView(mesh as Mesh, floor && !mesh.parent ? { ...floor, reach: mesh.name === "backdrop" ? backdropReach : 0 } : undefined, turned, hidden);
+    }
+  }
+
+  /** Has what stands between the camera and the player's cat seen through, as far as the view is turned (seeThrough.ts). */
+  private seeToCat(camera: ArcRotateCamera): void {
+    const cat = this.playerId === undefined ? undefined : this.cats.get(this.playerId);
+    const strength = cat ? followWeight(this.turn.yaw, this.turn.tilt) : 0;
+    this.seeThrough.update(this.scene, camera.globalPosition, cat?.root.position ?? camera.target, strength);
   }
 
   /**
@@ -953,8 +1024,10 @@ export class RoomScene {
     for (const path of chunk.paths ?? []) {
       floors.add(this.drawFloorStrip(chunk.roomId, { x: cx + path.x, z: cz + path.z, width: path.width, depth: path.depth }, this.snowed(look.floorColour)));
     }
-    for (const path of chunk.raised ?? []) floors.add(this.drawRaisedPath(chunk.roomId, path));
-    for (const part of this.drawTerraces(chunk)) floors.add(part);
+    for (const part of [...(chunk.raised ?? []).map((path) => this.drawRaisedPath(chunk.roomId, path)), ...this.drawTerraces(chunk)]) {
+      standsTall(part);
+      floors.add(part);
+    }
     // The floor's dark edge: a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
     // screen backs the camera away), covered whatever lay flat on the floor, the pond.
     this.drawEdge(chunk, chunk === drawn.marked, look.floorShape !== undefined);
@@ -2028,7 +2101,10 @@ export class RoomScene {
     }
     const drawn = (name: string, [first, ...rest]: VertexData[]) => meshOf(this.scene, name, first?.merge(rest, true));
     const rim = drawn("terrace-edge", edges);
-    if (rim) rim.isPickable = false;
+    if (rim) {
+      rim.isPickable = false;
+      standsTall(rim);
+    }
     return drawn(`terrace-${roomId}`, blocks);
   }
 

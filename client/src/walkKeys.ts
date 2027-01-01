@@ -39,7 +39,10 @@ export class WalkKeys {
       }
     });
     window.addEventListener("blur", () => this.stop());
-    window.addEventListener("pointerdown", () => this.stop(), { capture: true });
+    // Not the middle button, which turns the camera: a cat walks on while its player looks round it.
+    window.addEventListener("pointerdown", (event) => {
+      if (event.button !== 1) this.stop();
+    }, { capture: true });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         this.stop();

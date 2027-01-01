@@ -93,6 +93,16 @@ describe("the halos round the lamps", () => {
     expect(shape.colors).toHaveLength(2 * 4 * 4);
   });
 
+  it("turn with a camera that has gone round", () => {
+    const yaw = Math.PI / 2; // the camera east of the bulb, looking west
+    const { positions } = haloShape(spots.slice(0, 1), pitch, yaw);
+    const axis = (k: number) => [0, 1, 2, 3].map((i) => positions[i * 3 + k] ?? 0);
+
+    // In front of the bulb, which is east of it now, and wide north to south.
+    expect(axis(0).reduce((sum, x) => sum + x, 0) / 4).toBeGreaterThan((spots[0]?.x ?? 0) + 0.15);
+    expect(Math.max(...axis(2)) - Math.min(...axis(2))).toBeGreaterThan(1);
+  });
+
   it("face the camera, a little in front of the bulb, bigger for a bigger bulb", () => {
     const { positions } = haloShape(spots, pitch);
     const corner = (i: number) => [positions[i * 3] ?? 0, positions[i * 3 + 1] ?? 0, positions[i * 3 + 2] ?? 0];

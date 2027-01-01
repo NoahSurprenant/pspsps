@@ -31,12 +31,15 @@ export function walkToEdge(from: Spot, target: Spot, room: RoomSize): Spot {
   };
 }
 
-/** Project a click past the floor onto it. A click at or above the horizon aims towards the back wall. */
+/** How far off a click at the horizon of a turned view aims, past any floor. */
+const horizonDistance = 1000;
+
+/** Project a click past the floor onto it. A click at or above the horizon aims towards the back wall, or, on a view that looks away from it, on ahead. */
 export function sceneryTarget(from: Spot, ray: { origin: RayPoint; direction: RayPoint }, room: RoomSize): Spot {
   const { origin, direction } = ray;
-  const distance = direction.y < -0.0001
-    ? -origin.y / direction.y
-    : (room.depth / 2 - origin.z) / direction.z;
+  let distance = horizonDistance;
+  if (direction.y < -0.0001) distance = -origin.y / direction.y;
+  else if (direction.z > 0) distance = (room.depth / 2 - origin.z) / direction.z;
   return walkToEdge(from, { x: origin.x + direction.x * distance, z: origin.z + direction.z * distance }, room);
 }
 

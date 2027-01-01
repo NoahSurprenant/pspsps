@@ -117,19 +117,23 @@ function haloRadius(size: number): number {
 export interface HaloShape { positions: number[]; uvs: number[]; colors: number[]; indices: number[] }
 
 /**
- * The halos over <spots> as one shape: a square each, facing a camera that looks north (+Z) from <pitch> radians off
- * straight down (an ArcRotateCamera's beta), a little in front of its bulb so the bulb never hides it.
+ * The halos over <spots> as one shape: a square each, facing a camera that looks north (+Z), or <yaw> radians round from
+ * there, from <pitch> radians off straight down (an ArcRotateCamera's beta), a little in front of its bulb so the bulb never
+ * hides it.
  */
-export function haloShape(spots: readonly GlowSpot[], pitch: number): HaloShape {
-  const toward = [0, Math.cos(pitch), -Math.sin(pitch)];
-  const up = [0, Math.sin(pitch), Math.cos(pitch)];
+export function haloShape(spots: readonly GlowSpot[], pitch: number, yaw = 0): HaloShape {
+  // The way the camera looks over the floor, and to its right.
+  const [aheadX, aheadZ] = [-Math.sin(yaw), Math.cos(yaw)];
+  const right = [Math.cos(yaw), 0, Math.sin(yaw)];
+  const toward = [-aheadX * Math.sin(pitch), Math.cos(pitch), -aheadZ * Math.sin(pitch)];
+  const up = [aheadX * Math.cos(pitch), Math.sin(pitch), aheadZ * Math.cos(pitch)];
   const shape: HaloShape = { positions: [], uvs: [], colors: [], indices: [] };
   spots.forEach((spot, index) => {
     const { middle, r } = haloPlace(spot, toward, up);
     const colour = rgbOf(spot.colour);
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
       const [across, upward] = [(u * 2 - 1) * r, (v * 2 - 1) * r];
-      shape.positions.push((middle[0] ?? 0) + across, (middle[1] ?? 0) + (up[1] ?? 0) * upward, (middle[2] ?? 0) + (up[2] ?? 0) * upward);
+      shape.positions.push(...middle.map((at, k) => at + (right[k] ?? 0) * across + (up[k] ?? 0) * upward));
       shape.uvs.push(u, v);
       shape.colors.push(...colour, 1);
     }
@@ -174,7 +178,7 @@ function haloPlace(spot: GlowSpot, toward: readonly number[], up: readonly numbe
   const clear = floor + 0.02;
   const height = Math.max(spot.y + (toward[1] ?? 0) * ahead, clear + drop * Math.min(wanted, lowHalo));
   const r = drop > 0 ? Math.min(wanted, (height - clear) / drop) : wanted;
-  return { middle: [spot.x, height, spot.z + (toward[2] ?? 0) * ahead], r };
+  return { middle: [spot.x + (toward[0] ?? 0) * ahead, height, spot.z + (toward[2] ?? 0) * ahead], r };
 }
 
 function rgbOf(hex: string): [number, number, number] {

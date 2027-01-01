@@ -16,7 +16,8 @@ import { besideSpots } from "./approach";
 import { modelData } from "./meshes";
 import { solidOf, withoutBuried } from "./buriedFaces";
 import type { PropView } from "./types";
-import { withoutUnseen } from "./unseenFaces";
+import { drawStretches } from "./drawnFaces";
+import { keptFaces, withoutUnseen } from "./unseenFaces";
 import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
 
 /** The dark ink every outline in a room is drawn in. */
@@ -156,8 +157,8 @@ function scaled(part: Part, by: number): Part {
 /**
  * Builds <parts> into one mesh with one flat material, each part outlined in ink <edge> wide (unless it says otherwise).
  * A mesh that <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
- * Under winter's <snow>, what holds snow is white (mergeParts). In a room, whose camera never goes round, what it never sees may
- * be left out (<unseen>: unseenFaces.ts).
+ * Under winter's <snow>, what holds snow is white (mergeParts). In a room, what its usual view never sees may go undrawn until
+ * the camera is turned (<unseen> false: unseenFaces.ts); every triangle is drawn otherwise.
  */
 export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline, snow = false, unseen = true } = {}): Mesh | undefined {
   const shape = mergeParts(parts, edge, snow);
@@ -171,22 +172,48 @@ export function buildParts(scene: Scene, name: string, parts: readonly Part[], {
  */
 export function mergeParts(parts: readonly Part[], edge = outline, snow = false, buried = true): VertexData | undefined {
   const pieces: VertexData[] = [];
+  const stands: Stand[] = [];
   const solids: ReturnType<typeof solidOf>[] = [];
   for (const part of parts) {
     // A model this build doesn't have is left out: an empty piece would fail the merge, and with it the whole room.
     if (part.shape === "model" && !modelData(part.model)) continue;
     const own = piece(part, 0, part.colour, snow);
+    const stand: Stand = { x: part.at[0], top: topmost(own), z: part.at[2], corners: cornersOf(own) };
     pieces.push(own);
+    stands.push(stand);
     if (!buried && part.shape !== "model") solids.push(solidOf(own));
     if (part.outlined !== false) {
-      pieces.push(insideOut(piece(part, edge, ink)));
+      const line = insideOut(piece(part, edge, ink));
+      pieces.push(line);
+      stands.push({ ...stand, corners: cornersOf(line) });
     }
   }
   if (!buried) {
     for (const each of pieces) each.indices = withoutBuried(each, solids);
   }
   const [first, ...rest] = pieces;
-  return first?.merge(rest, true);
+  const merged = first?.merge(rest, true);
+  // Where each corner's part stands, for the walls a turned camera leaves out (unseenFaces.ts).
+  return merged && Object.assign(merged, { stands: standing(stands) });
+}
+
+interface Stand { x: number; top: number; z: number; corners: number }
+
+const cornersOf = (shape: VertexData): number => (shape.positions?.length ?? 0) / 3;
+
+function topmost(shape: VertexData): number {
+  let top = -Infinity;
+  for (let i = 1; i < (shape.positions?.length ?? 0); i += 3) top = Math.max(top, shape.positions?.[i] ?? 0);
+  return top;
+}
+
+function standing(stands: readonly Stand[]): Float32Array {
+  const each = new Float32Array(stands.reduce((sum, stand) => sum + stand.corners, 0) * 3);
+  let at = 0;
+  for (const { x, top, z, corners } of stands) {
+    for (let i = 0; i < corners; i++, at += 3) each.set([x, top, z], at);
+  }
+  return each;
 }
 
 /**
@@ -199,6 +226,13 @@ export function meshOf(scene: Scene, name: string, shape: VertexData | undefined
   }
   const mesh = new Mesh(name, scene);
   shape.applyToMesh(mesh);
+  // The triangles the usual view never sees go to the graphics card too, undrawn, for a turned camera (unseenFaces.ts).
+  const faces = keptFaces(shape);
+  if (faces && faces.unseen.length > 0) {
+    mesh.setIndices([...Array.from(faces.seen), ...Array.from(faces.unseen)]);
+    drawStretches(mesh, [[0, faces.seen.length]]);
+  }
+  if (faces) mesh.metadata = { faces };
   mesh.useVertexColors = true;
   const material = new StandardMaterial(name, scene);
   // Unlit: each vertex's colour as it is.

@@ -1459,6 +1459,114 @@ describe("RoomScene by the hour", () => {
   });
 });
 
+describe("RoomScene turned", () => {
+  beforeEach(() => vi.stubGlobal("OffscreenCanvas", NoCanvas));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setLooks(JSON.parse(seed) as LooksData);
+  });
+
+  const showing = (snapshot: RoomSnapshot = room) => {
+    const view = new RoomScene(new NullEngine({ renderWidth: 1280, renderHeight: 800, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 }),
+      () => new Promise<AssetContainer>(() => {}));
+    view.show(snapshot);
+    const camera = () => (view as unknown as { scene: Scene }).scene.activeCamera as unknown as { alpha: number; beta: number };
+    // Frames until the camera has caught up with the drag.
+    const settle = () => {
+      (view as unknown as { frameSeconds: number }).frameSeconds = 0.5;
+      for (let i = 0; i < 5; i++) view.renderFrame();
+    };
+    return { view, camera, settle };
+  };
+
+  it("goes round and tips with the drag, and back again", () => {
+    const { view, camera, settle } = showing();
+    const usual = { alpha: camera().alpha, beta: camera().beta, spot: view.screenPoint(3, 2) };
+
+    view.turnBy(-200, 30);
+    settle();
+    expect(camera().alpha).toBeCloseTo(usual.alpha + 1.2);
+    expect(camera().beta).toBeCloseTo(usual.beta - 0.18);
+    expect(view.screenPoint(3, 2)?.x).not.toBeCloseTo(usual.spot?.x ?? 0, 0);
+
+    view.resetTurn();
+    settle();
+    expect([camera().alpha, camera().beta]).toEqual([usual.alpha, usual.beta]);
+    expect(view.screenPoint(3, 2)).toEqual(usual.spot);
+  });
+
+  it("stays turned in the next room, and walks by key the way it looks", () => {
+    const { view, camera, settle } = showing();
+    view.turnBy(-Math.PI / 2 / 0.006, 0);
+    settle();
+
+    view.show({ ...room, roomId: "cafe" });
+
+    expect(camera().alpha).toBeCloseTo(0);
+    expect(view.turned.yaw).toBeCloseTo(Math.PI / 2);
+    const [x, z] = view.stepDirection(0, 1);
+    expect([x, z]).toEqual([expect.closeTo(-1), expect.closeTo(0)]);
+  });
+
+  it("stands no nearer or further off as a room is turned", () => {
+    const { view, camera, settle } = showing();
+    const radius = () => (camera() as unknown as { radius: number }).radius;
+    const usual = radius();
+
+    view.turnBy(-Math.PI / 2 / 0.006, 0);
+    settle();
+
+    expect(radius()).toBe(usual);
+  });
+
+  it("draws the whole of a lane house and of the open world's rooms once turned", () => {
+    setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    const chunk = (roomId: string, x: number) => ({ roomId, name: roomId, x, z: 0, width: 20, depth: 12, pond: null, doors: [], props: [{ kind: "bench", x: 2, z: 2, radius: 0.8, facing: 0 }], look: null });
+    const { view, settle } = showing({
+      ...room, chunks: [{ ...chunk("town-square", 0), plots: [{ id: "a", x: 3, z: 3 }] }, chunk("plaza", 20)],
+      lane: [{ plot: "a", ownerId: "o", ownerName: "Cat", lit: false, version: 1,
+        look: { style: "house-cottage", walls: "honey", roof: "brick", door: "teal", trim: "cream", fence: "fence-picket", yard: [null, null, null, null, null] } }],
+    });
+    settle();
+    const meshes = () => (view as unknown as { scene: Scene }).scene.meshes.filter((mesh) => mesh.name === "house-a" || mesh.name === "decor");
+    const drawn = () => meshes().map((mesh) => mesh.subMeshes.reduce((sum, part) => sum + part.indexCount, 0));
+    const whole = () => meshes().map((mesh) => mesh.getTotalIndices());
+    const usual = drawn();
+
+    view.turnBy(-Math.PI / 0.006, 0);
+    settle();
+
+    expect(meshes().map((mesh) => mesh.name)).toContain("house-a");
+    expect(drawn()).toEqual(whole());
+    view.resetTurn();
+    settle();
+    expect(drawn()).toEqual(usual);
+    expect(usual.every((count, i) => count < (whole()[i] ?? 0))).toBe(true);
+  });
+
+  it("leaves out the wall on the camera side of a room, and puts it back", () => {
+    const wall = (z: number) => ({ shape: "box" as const, width: 2, height: 2, depth: 0.3, at: [0, 1, z] as [number, number, number], colour: "#c98f5a" });
+    setLooks({ rooms: [{ id: "walled", look: { sky: "#222222", floorColour: "#888888", wallColour: "#999999", backdrop: { parts: [wall(6.2)] } } }], variants: [] });
+    const { view, settle } = showing({ ...room, roomId: "walled" });
+    const drawn = () => (view as unknown as { scene: Scene }).scene.meshes.find((mesh) => mesh.name === "backdrop")
+      ?.subMeshes.reduce((sum, part) => sum + part.indexCount, 0) ?? 0;
+    const usual = drawn();
+
+    view.turnBy(-Math.PI / 0.006, 0);
+    settle();
+    expect(usual).toBeGreaterThan(0);
+    expect(drawn()).toBe(0);
+
+    view.turnBy(Math.PI / 2 / 0.006, 0);
+    settle();
+    expect(drawn()).toBeGreaterThan(usual);
+
+    view.resetTurn();
+    settle();
+    expect(drawn()).toBe(usual);
+  });
+});
+
 describe("catPlayerIdOf", () => {
   it("finds the cat a picked mesh is part of, however deep, and nothing for other meshes", () => {
     const scene = new Scene(new NullEngine());
