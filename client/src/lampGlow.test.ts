@@ -99,7 +99,7 @@ describe("the halos round the lamps", () => {
     const axis = (k: number) => [0, 1, 2, 3].map((i) => positions[i * 3 + k] ?? 0);
 
     // In front of the bulb, which is east of it now, and wide north to south.
-    expect(Math.min(...axis(0))).toBeGreaterThan(0);
+    expect(axis(0).reduce((sum, x) => sum + x, 0) / 4).toBeGreaterThan((spots[0]?.x ?? 0) + 0.15);
     expect(Math.max(...axis(2)) - Math.min(...axis(2))).toBeGreaterThan(1);
   });
 
