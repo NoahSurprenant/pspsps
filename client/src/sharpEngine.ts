@@ -7,6 +7,7 @@ import { followSize } from "./followSize";
 import { fpsToHold, type FrameRate } from "./frameLimit";
 import { type Learned, Picture } from "./picture";
 import { scaleAsked, type ScaleAsked, unasked } from "./scaleAsked";
+import { releaseContext } from "./releaseContext";
 import { measureScreen, usualScreenRate } from "./screenRate";
 
 /** What a picture is of: a room, a game (over the whole room while it is open), the map (drawn only when something in it changes) or a prop design. */
@@ -70,6 +71,8 @@ export function sharpEngine(canvas: HTMLCanvasElement, of: PictureOf, options?: 
     dispose() {
       drawnNow.delete(now);
       made.dispose();
+      // The map's and a game's canvas goes with its picture; a room's may be drawn on again.
+      if (of === "map" || of === "game") releaseContext(canvas);
     },
   };
 }

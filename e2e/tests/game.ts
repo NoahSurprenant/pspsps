@@ -277,7 +277,7 @@ declare global {
             worldId: string;
             /** The version of what rooms are drawn from that this room goes with. */
             looks?: string | null;
-            worldMap?: { rooms: { id: string; width: number; depth: number; x: number; z: number }[] };
+            worldMap?: { rooms: { id: string; width: number; depth: number; x: number; z: number }[]; places?: { id: string; roomId?: string | null }[] };
             roomId: string;
             roomName: string;
             rooms: { id: string; name: string }[];

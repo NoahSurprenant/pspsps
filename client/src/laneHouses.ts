@@ -14,7 +14,7 @@ import { swingTowards } from "./hatches";
 import { openDoor } from "./houseBuilder";
 import { mailboxAt, withPlots } from "./lanePlots";
 import type { GlowSpot, LightPool } from "./lampGlow";
-import { buildParts, mergeParts, meshOf } from "./props";
+import { buildParts, mergeParts, meshOf, packed } from "./props";
 import type { HouseLook, PlotSpotView, PlotView } from "./types";
 import { withoutUnseen } from "./unseenFaces";
 
@@ -64,8 +64,8 @@ function shapesOf(plot: PlotView | undefined, snow: boolean, turn: number): Shap
   const drawing = plot?.look ? drawPlot(plot.look, plot.lit) : drawFreePlot(turn);
   const made: Shapes = {
     drawing,
-    body: withoutUnseen(mergeParts(drawing.parts, undefined, snow, false)),
-    lit: withoutUnseen(mergeParts(drawing.lit)),
+    body: packed(withoutUnseen(mergeParts(drawing.parts, undefined, snow, false))),
+    lit: packed(withoutUnseen(mergeParts(drawing.lit))),
   };
   if (shapes.size >= mostShapes) shapes.clear();
   shapes.set(key, made);

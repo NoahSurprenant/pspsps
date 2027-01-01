@@ -17,6 +17,7 @@ import { modelData } from "./meshes";
 import { solidOf, withoutBuried } from "./buriedFaces";
 import type { PropView } from "./types";
 import { drawStretches } from "./drawnFaces";
+import { indexArray } from "./indexArray";
 import { keptFaces, withoutUnseen } from "./unseenFaces";
 import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
 
@@ -162,7 +163,7 @@ function scaled(part: Part, by: number): Part {
  */
 export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline, snow = false, unseen = true } = {}): Mesh | undefined {
   const shape = mergeParts(parts, edge, snow);
-  return meshOf(scene, name, unseen ? shape : withoutUnseen(shape), moves);
+  return meshOf(scene, name, packed(unseen ? shape : withoutUnseen(shape)), moves);
 }
 
 /**
@@ -197,6 +198,24 @@ export function mergeParts(parts: readonly Part[], edge = outline, snow = false,
   return merged && Object.assign(merged, { stands: standing(stands) });
 }
 
+/**
+ * <shape>, its numbers put in typed arrays, half the memory or less of the plain ones: rooms hold millions, and keep them.
+ * For a shape that is drawn or kept; one that is measured (zFight.ts, drawnFights.ts) keeps the finer numbers.
+ */
+export function packed<T extends VertexData | undefined>(shape: T): T {
+  if (!shape) return shape;
+  const { positions, normals, colors, uvs, indices } = shape;
+  const vertices = (positions?.length ?? 0) / 3;
+  const rest = shape as { unseen?: ArrayLike<number> };
+  if (rest.unseen) rest.unseen = indexArray(rest.unseen, vertices);
+  if (positions) shape.positions = Float32Array.from(positions);
+  if (normals) shape.normals = Float32Array.from(normals);
+  if (colors) shape.colors = Float32Array.from(colors);
+  if (uvs) shape.uvs = Float32Array.from(uvs);
+  if (indices) shape.indices = indexArray(indices, vertices);
+  return shape;
+}
+
 interface Stand { x: number; top: number; z: number; corners: number }
 
 const cornersOf = (shape: VertexData): number => (shape.positions?.length ?? 0) / 3;
@@ -229,7 +248,10 @@ export function meshOf(scene: Scene, name: string, shape: VertexData | undefined
   // The triangles the usual view never sees go to the graphics card too, undrawn, for a turned camera (unseenFaces.ts).
   const faces = keptFaces(shape);
   if (faces && faces.unseen.length > 0) {
-    mesh.setIndices([...Array.from(faces.seen), ...Array.from(faces.unseen)]);
+    const all = new Uint32Array(faces.seen.length + faces.unseen.length);
+    all.set(faces.seen);
+    all.set(faces.unseen, faces.seen.length);
+    mesh.setIndices(indexArray(all, mesh.getTotalVertices()));
     drawStretches(mesh, [[0, faces.seen.length]]);
   }
   if (faces) mesh.metadata = { faces };

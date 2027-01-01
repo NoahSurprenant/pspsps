@@ -4,8 +4,8 @@ const suite = process.env.E2E_SUITE;
 const layout = "**/layout.spec.ts";
 const accessibility = "**/a11y.spec.ts";
 const world = "**/publishedWorld.spec.ts";
-// Both need the draft rooms published, and are short: one runner does.
-const dojos = ["**/elementDojos.spec.ts", "**/lane.spec.ts"];
+// These need the draft rooms published, and are short: one runner does.
+const dojos = ["**/elementDojos.spec.ts", "**/lane.spec.ts", "**/phoneMemory.spec.ts"];
 
 // The game must already be running at E2E_BASE_URL (CI runs the Docker image against PostgreSQL; locally, run the
 // server and point this at it).

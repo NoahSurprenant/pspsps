@@ -78,6 +78,21 @@ describe("RecentRooms", () => {
   });
 });
 
+describe("RecentRooms cleared", () => {
+  it("says what it lets go of, and makes it anew when asked again", () => {
+    const drop = vi.fn();
+    const kept = new RecentRooms<string>(2);
+    kept.room("square");
+    kept.get("square/floor", () => "grass");
+
+    kept.clear(drop);
+
+    expect(drop.mock.calls.map(([thing]) => thing)).toEqual(["grass"]);
+    expect(kept.size).toBe(0);
+    expect(kept.get("square/floor", () => "snow")).toBe("snow");
+  });
+});
+
 describe("shortKey", () => {
   it("is the same for the same text and short however long the text", () => {
     const text = JSON.stringify(Array.from({ length: 5000 }, (_, i) => ({ shape: "box", at: [i, 0, 1] })));

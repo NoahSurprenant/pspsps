@@ -32,6 +32,7 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { CameraTurn, followWeight, hiddenSides, turnedStep } from "./cameraTurn";
 import { showView } from "./drawnFaces";
+import { isPhone } from "./phone";
 import { SeeThrough, standsTall } from "./seeThrough";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
@@ -68,7 +69,7 @@ import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { besideSpots, wayToUse } from "./approach";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
-import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part, type PropDesign } from "./props";
+import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, packed, propAt, propParts, type Part, type PropDesign } from "./props";
 import { groundPatchHeight } from "./groundHeight";
 import { chairKind, isChairlift, liftDoorOf, ridePose, rideSeconds, seatHeight, swayOf } from "./chairlift";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
@@ -944,6 +945,7 @@ export class RoomScene {
       this.place(cat);
     }
     aim();
+    if (onPhone) paintings.clear(emptied);
     this.onShown();
   }
 
@@ -2546,10 +2548,15 @@ function flat(scene: Scene, name: string, hex: string): StandardMaterial {
   return material;
 }
 
-// The rooms' paintings, by what they show (<key> and size): those of the room showing and the three shown before it.
+// On a phone little is kept, or the browser shuts the page down as the cat travels (phone.ts).
+const onPhone = isPhone();
+// The rooms' paintings, by what they show (<key> and size): those of the room showing and the three shown before it. A phone
+// keeps none: once the room is drawn its textures are on the graphics card, and the canvases give their pixels back
+// (a picture lost there loads the page anew: lostPicture.ts).
 const paintings = new RecentRooms<ICanvas>(4);
-// The shapes of the rooms' props and backdrops, by the parts they are built of, kept the same way; null for none.
-const shapes = new RecentRooms<VertexData | null>(4);
+const emptied = (canvas: ICanvas): void => { canvas.width = canvas.height = 0; };
+// The shapes of the rooms' props and backdrops, by the parts they are built of, kept the same way (two rooms' on a phone); null for none.
+const shapes = new RecentRooms<VertexData | null>(onPhone ? 2 : 4);
 
 /** How wide the open world's rooms are cut up to be drawn, in metres. */
 const pieceSize = 18;
@@ -2574,7 +2581,7 @@ function inPieces(parts: readonly Part[], cut: boolean, walls: readonly Part[] =
 function buildKept(scene: Scene, name: string, parts: readonly Part[], snow = false): Mesh | undefined {
   // A shape missing a mesh that hasn't come is not kept: it is whole the next time it is drawn.
   if (parts.some((part) => part.shape === "model" && !modelData(part.model))) return buildParts(scene, name, parts, { snow, unseen: false });
-  const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => withoutUnseen(mergeParts(parts, undefined, snow)) ?? null);
+  const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => packed(withoutUnseen(mergeParts(parts, undefined, snow))) ?? null);
   return meshOf(scene, name, shape ?? undefined);
 }
 

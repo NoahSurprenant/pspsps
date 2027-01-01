@@ -2,6 +2,7 @@
 // start, so turning the camera only picks other runs of them: nothing is sent again.
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { SubMesh } from "@babylonjs/core/Meshes/subMesh";
+import { indexArray } from "./indexArray";
 import { layFaces, stretches, type Faces, type Run, type Walled } from "./unseenFaces";
 
 /** What a mesh built of parts keeps (props.ts): its faces, and, once a view has been picked, the runs and parts drawn of it. */
@@ -34,7 +35,7 @@ export function showView(mesh: Mesh, floor: Walled | undefined, turned: boolean,
   if (!drawn.runs) {
     const { indices, runs } = layFaces(drawn.faces, floor);
     // Sorted by wall, once, as the room is first drawn; without walls the order is the one they were sent in.
-    if (runs.some((run) => run.walls !== 0)) mesh.setIndices(indices);
+    if (runs.some((run) => run.walls !== 0)) mesh.setIndices(indexArray(indices, mesh.getTotalVertices()));
     drawn.runs = runs;
     drawn.made = new Map();
   }

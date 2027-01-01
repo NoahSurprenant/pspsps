@@ -44,6 +44,12 @@ export class RecentRooms<T> {
     return kept;
   }
 
+  /** Lets go of everything kept, <drop> told of each, to free what it holds at once. */
+  clear(drop: (thing: T) => void): void {
+    this.kept.forEach(drop);
+    this.kept.clear();
+  }
+
   /** How many things are kept. */
   get size(): number {
     return this.kept.size;
