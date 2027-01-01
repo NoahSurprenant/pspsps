@@ -5,7 +5,9 @@ import type { CDPSession, Page } from "@playwright/test";
 import { publishDrafts } from "./drafts";
 import { enterWorld, expect, test } from "./game";
 
-test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+// The screen too: the page knows a phone by its size, and a desktop's project says a desktop's.
+const phone = { width: 390, height: 844 };
+test.use({ viewport: phone, screen: phone, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 
 /** In MB: before phones were given smaller pictures, textures took 180, painted canvases 135 and the page's data 270. */
 const budget = { textures: 90, canvases: 70, data: 300 };
