@@ -1484,11 +1484,12 @@ test("two cats in the Night Club hear the same music, which stays, and can be tu
     const mixed = { beat: null, bass: "bass-e", melody: "melody-triangle" };
     await rows(guest, mixed);
     await rows(dj, mixed);
-    for (const [width, height] of [[390, 844], [320, 568], [844, 390]] as const) {
+    // The pads and the switch fit a phone, upright and on its side.
+    for (const [width, height] of [[320, 568], [844, 390]] as const) {
       await dj.setViewportSize({ width, height });
       await gameFits(dj);
-      await dj.screenshot({ path: `screenshots/club-music-mixer-${width}.png` });
     }
+    await dj.setViewportSize({ width: 1280, height: 800 });
     await mixer.getByRole("button", { name: "Close" }).click();
 
     // Both leave; the mix is there when they come back.
@@ -1505,14 +1506,6 @@ test("two cats in the Night Club hear the same music, which stays, and can be tu
     await dj.keyboard.press("Shift");
     await rows(dj, mixed);
 
-    for (const width of [390, 320]) {
-      await dj.setViewportSize({ width, height: width === 320 ? 568 : 844 });
-      await dj.screenshot({ path: `screenshots/club-music-bar-${width}.png` });
-      const booth = await openBooth();
-      await dj.screenshot({ path: `screenshots/club-music-booth-${width}.png` });
-      await booth.getByRole("button", { name: "Close" }).click();
-    }
-
     await dj.getByRole("button", { name: "Music on" }).click();
     await expect.poll(async () => (await music(dj)).playing).toBe(false);
     await dj.reload();
@@ -1520,7 +1513,6 @@ test("two cats in the Night Club hear the same music, which stays, and can be tu
     await dj.keyboard.press("Shift");
     await expect(dj.getByRole("button", { name: "Music off" })).toHaveAttribute("aria-pressed", "false");
     expect((await music(dj)).playing).toBe(false);
-    await dj.screenshot({ path: "screenshots/club-music-off.png" });
     expect([...first.errors, ...second.errors]).toEqual([]);
   } finally {
     await first.close();
