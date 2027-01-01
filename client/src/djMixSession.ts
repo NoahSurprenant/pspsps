@@ -1,9 +1,10 @@
 // One sitting at the DJ booth's mixer: the pads and Record, the desk that keeps them in time, the room's decks the pads
 // change (ClubLoop: everyone there hears them), the server that scores a song on its own clock (StartGame, MixLoops,
 // FinishGame), and the room the player's cat dances in.
-import { silentRows, type ClubRows } from "./clubMusic";
+import { mixedRows, silentRows, type ClubRows } from "./clubMusic";
 import { clock, MixDesk, mixRows, type MixRow } from "./djMix";
 import { paysLine } from "./gamePay";
+import type { ClubMusicView } from "./types";
 
 /** The server's side of a song: it times the rows playing itself, and pays at the end. */
 export interface MixBank {
@@ -29,16 +30,44 @@ export interface MixDecks {
   readonly now: number;
   /** The loops mixed in the room now, by whoever. */
   rows(): ClubRows;
+  /** Whether the player put the room's <row> there. */
+  mine(row: MixRow): boolean;
   /** Puts <loop> into <row> for everyone (null: takes the row off); refused with why. */
   put(row: MixRow, loop: string | null): Promise<void>;
 }
 
 const whyOf = (error: unknown) => (error instanceof Error ? error.message : "the song couldn't be saved");
 
+/** The decks of the room whose music <music> gives, read as it is at each asking, for the player <self>. */
+export function roomDecks(
+  music: () => ClubMusicView | undefined, self: () => string | undefined, put: MixDecks["put"], clock: () => number,
+): MixDecks {
+  // The desk's bars are the room's: counted from where its music was at 0, as it says now.
+  let origin = 0;
+  return {
+    get now() {
+      origin = music()?.origin ?? origin;
+      return (clock() - origin) / 1000;
+    },
+    rows: () => {
+      const playing = music();
+      return playing ? mixedRows(playing) : silentRows;
+    },
+    mine: (row) => {
+      const by = music()?.[`${row}By`];
+      return Boolean(by) && by === self();
+    },
+    put,
+  };
+}
+
 export class MixSession {
   readonly desk = new MixDesk(0);
-  // The room's rows as last followed.
+  // The room's rows as last followed, and which of them were the player's.
   private room: ClubRows = silentRows;
+  private readonly own = new Set<MixRow>();
+  // The rows of the player's own last told to the server.
+  private paid = 0;
   announcement = `Everyone here hears your loops. Press Record to earn coins. ${paysLine("mix")}.`;
   // The rows the room was last shown playing.
   private shown = 0;
@@ -67,7 +96,7 @@ export class MixSession {
     const { row, loop: chosen } = this.desk.choose(loop, this.decks.now);
     this.decks.put(row, chosen).catch((error: unknown) => {
       this.announcement = whyOf(error);
-      this.desk.follow(row, this.decks.rows()[row], this.decks.now);
+      this.desk.follow(row, this.decks.rows()[row], this.decks.now, this.decks.mine(row));
     });
   }
 
@@ -81,7 +110,7 @@ export class MixSession {
       this.recording = true;
       this.desk.record(this.decks.now);
       this.stage.dance();
-      this.tell(this.desk.level(this.decks.now));
+      this.tell(this.decks.now);
       this.announcement = "Recording. Switch loops on and off, and press Stop to finish the song.";
     } catch (error) {
       this.announcement = whyOf(error);
@@ -96,10 +125,11 @@ export class MixSession {
     const now = this.decks.now;
     if (this.desk.tick(now)) void this.finish();
     const level = this.desk.level(now);
-    if (level === this.shown) return;
-    this.shown = level;
-    this.stage.level(level);
-    this.tell(level);
+    if (level !== this.shown) {
+      this.shown = level;
+      this.stage.level(level);
+    }
+    if (this.desk.paying(now) !== this.paid) this.tell(now);
   }
 
   /**
@@ -111,7 +141,7 @@ export class MixSession {
     const level = this.desk.level(this.decks.now);
     this.shown = level;
     this.stage.level(level);
-    this.tell(level);
+    this.tell(this.decks.now);
   }
 
   /** The mixer closed: the room goes back to its own lights, and a song left recording is paid. */
@@ -130,19 +160,23 @@ export class MixSession {
   private follow(): void {
     const room = this.decks.rows();
     for (const { row } of mixRows) {
-      if (room[row] !== this.room[row]) this.desk.follow(row, room[row], this.decks.now);
+      const mine = this.decks.mine(row);
+      if (room[row] !== this.room[row] || mine !== this.own.has(row)) this.desk.follow(row, room[row], this.decks.now, mine);
+      if (mine) this.own.add(row);
+      else this.own.delete(row);
     }
     this.room = room;
   }
 
   // Ends the song on the server: the rows playing told once more (a change lost on the way counts from here), then paid.
   private async settle(): Promise<{ coins: number; totalCoins: number }> {
-    await this.bank.loops(this.desk.level(this.decks.now)).catch(() => undefined);
+    await this.bank.loops(this.desk.paying(this.decks.now)).catch(() => undefined);
     return this.bank.finish();
   }
 
-  private tell(level: number): void {
-    if (this.recording && this.desk.state === "recording") this.bank.loops(level).catch(() => undefined);
+  private tell(now: number): void {
+    this.paid = this.desk.paying(now);
+    if (this.recording && this.desk.state === "recording") this.bank.loops(this.paid).catch(() => undefined);
   }
 
   private async finish(): Promise<void> {
@@ -153,7 +187,7 @@ export class MixSession {
     try {
       const paid = await this.settle();
       const coins = paid.coins === 1 ? "coin" : "coins";
-      this.announcement = paid.coins > 0 ? `Song saved! It earned ${paid.coins} ${coins}.` : "Song saved. More loops for longer earn coins.";
+      this.announcement = paid.coins > 0 ? `Song saved! It earned ${paid.coins} ${coins}.` : "Song saved. Loops you put on yourself earn coins: more, for longer.";
     } catch (error) {
       this.announcement = `No coins this time: ${whyOf(error)}`;
     } finally {

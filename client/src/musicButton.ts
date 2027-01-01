@@ -6,11 +6,10 @@ export interface MusicSwitch {
   toggle(): void;
 }
 
+const words = "Music";
+
+// Its name stays; whether it is on is whether it is pressed.
 function label(button: HTMLButtonElement, on: boolean): void {
-  const words = on ? "Music on" : "Music off";
-  // Drawn in the room bar, its words are only its name.
-  button.replaceChildren(button.classList.contains("drawn-button") ? unseen(words) : words);
-  button.title = words;
   button.setAttribute("aria-pressed", String(on));
 }
 
@@ -18,6 +17,9 @@ function label(button: HTMLButtonElement, on: boolean): void {
 export function musicButton(music: MusicSwitch, drawn = false): HTMLButtonElement {
   const button = el("button", { className: drawn ? "music-switch drawn-button bar-music" : "music-switch" });
   button.type = "button";
+  // Drawn in the room bar, its word is only its name.
+  button.replaceChildren(drawn ? unseen(words) : words);
+  button.title = words;
   button.addEventListener("click", () => {
     music.toggle();
     for (const each of new Set([button, ...document.querySelectorAll<HTMLButtonElement>("button.music-switch")])) label(each, music.on);

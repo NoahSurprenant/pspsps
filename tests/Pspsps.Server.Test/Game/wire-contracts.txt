@@ -795,6 +795,7 @@ grain IRoomGrain 11: Task ThrowAt(Guid playerId, Double x, Double z)
 grain IRoomGrain 11: Task GiveTour(Guid playerId)
 grain IRoomGrain 11: Task<RoomSnapshot> JoinAt(PlayerCard player, String session, String throughDoor, Double x, Double z)
 grain IRoomGrain 11: Task PutClubLoop(Guid playerId, String row, String loopId)
+grain IRoomGrain 11: Task DropClubMusic(Guid playerId)
 
 grain ICartRunGrain 2: [Obsolete] Task Start()
 grain ICartRunGrain 2: Task StartRun(Int32 run)
@@ -860,9 +861,12 @@ type PlotView 3: HouseLookView Look
 type PlotView 4: Boolean Lit
 type PlotView 5: Int64 Version
 
-type ClubMusicView 0: Guid? PlayerId
+type ClubMusicView 0: Guid? TrackBy
 type ClubMusicView 1: String Track
 type ClubMusicView 2: String Beat
 type ClubMusicView 3: String Bass
 type ClubMusicView 4: String Melody
 type ClubMusicView 5: Double At
+type ClubMusicView 6: Guid? BeatBy
+type ClubMusicView 7: Guid? BassBy
+type ClubMusicView 8: Guid? MelodyBy

@@ -74,8 +74,14 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
     public string? Melody { get; private set; }
 
-    /// <summary>Who last changed what plays; null until a cat does.</summary>
-    public Guid? MusicChangedBy { get; private set; }
+    /// <summary>Who put the track on, and each mixed loop; null where no cat did.</summary>
+    public Guid? TrackBy { get; private set; }
+
+    public Guid? BeatBy { get; private set; }
+
+    public Guid? BassBy { get; private set; }
+
+    public Guid? MelodyBy { get; private set; }
 
     private bool IsMix => Beat is not null || Bass is not null || Melody is not null;
 
@@ -158,6 +164,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         _lastThrows.Remove(playerId);
         _lines.Remove(playerId);
         _lastCasts.Remove(playerId);
+        _loopChanges.Remove(playerId);
         return _cats.Remove(playerId);
     }
 
@@ -229,6 +236,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
             _lastThrows.Remove(playerId);
             _lines.Remove(playerId);
             _lastCasts.Remove(playerId);
+            _loopChanges.Remove(playerId);
         }
 
         return expired;
@@ -407,7 +415,8 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         }
 
         Track = track;
-        (Beat, Bass, Melody, MusicChangedBy) = (null, null, null, playerId);
+        (Beat, Bass, Melody, TrackBy) = (null, null, null, playerId);
+        (BeatBy, BassBy, MelodyBy) = (null, null, null);
         _trackChangedAt = now;
         return track;
     }
@@ -447,21 +456,50 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         }
 
         changes.Enqueue(now);
+        SetRow(row, loop, playerId);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes off what <paramref name="playerId"/> put on: their loops, and their track for the room's own. For a cat an
+    /// admin muted or banned. False when nothing playing is theirs.
+    /// </summary>
+    public bool DropMusicOf(Guid playerId)
+    {
+        var theirs = false;
+        foreach (var (row, by) in new[] { ("beat", BeatBy), ("bass", BassBy), ("melody", MelodyBy) })
+        {
+            if (by == playerId)
+            {
+                SetRow(row, null, null);
+                theirs = true;
+            }
+        }
+
+        if (TrackBy == playerId)
+        {
+            (Track, TrackBy) = (DjTracks.Default, null);
+            theirs = true;
+        }
+
+        return theirs;
+    }
+
+    private void SetRow(string row, string? loop, Guid? playerId)
+    {
+        var by = loop is null ? null : playerId;
         switch (row)
         {
             case "beat":
-                Beat = loop;
+                (Beat, BeatBy) = (loop, by);
                 break;
             case "bass":
-                Bass = loop;
+                (Bass, BassBy) = (loop, by);
                 break;
             default:
-                Melody = loop;
+                (Melody, MelodyBy) = (loop, by);
                 break;
         }
-
-        MusicChangedBy = playerId;
-        return true;
     }
 
     /// <summary>Plays what the room played before (<paramref name="kept"/>); what isn't known any more is left out.</summary>
@@ -477,7 +515,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         Beat = DjLoops.IsInRow(kept.Beat, "beat") ? kept.Beat : null;
         Bass = DjLoops.IsInRow(kept.Bass, "bass") ? kept.Bass : null;
         Melody = DjLoops.IsInRow(kept.Melody, "melody") ? kept.Melody : null;
-        MusicChangedBy = kept.ChangedBy;
+        (TrackBy, BeatBy, BassBy, MelodyBy) = (kept.TrackBy, kept.BeatBy, kept.BassBy, kept.MelodyBy);
     }
 
     private void EnsureAtTheBooth(Guid playerId, string stepUp)

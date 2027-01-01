@@ -1,4 +1,4 @@
-import type { MixSession } from "./djMixSession";
+import { type MixSession, roomDecks } from "./djMixSession";
 import { appLog, startTelemetry, telemetry } from "./telemetry";
 import { FpsSampler, watchBabylonLog, watchWebGlContext } from "./telemetry/performance";
 import { debugLegend } from "./debugLegend";
@@ -29,7 +29,7 @@ import { cardFrogs, careStationOf, type CardFrog } from "./pets";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
-import { heardMusic, mixedCount, mixedRows, silentRows } from "./clubMusic";
+import { heardMusic, mixedCount } from "./clubMusic";
 import { type ClubSound, pageClubSound } from "./clubSound";
 import { musicButton } from "./musicButton";
 import { Room } from "./room";
@@ -1152,8 +1152,6 @@ function soloBank(kind: SoloKind) {
 async function openDjMixer(view: RoomScene): Promise<void> {
   const { djMixPanel } = await import("./djMixDialog");
   const bank = soloBank("mix");
-  // The desk's bars are the room's, counted from where its music was at 0 as the mixer opened.
-  const origin = room?.snapshot.music?.origin ?? 0;
   const panel = djMixPanel({
     start: () => asked(bank.start()),
     loops: (count) => connection.mixLoops(count),
@@ -1165,13 +1163,7 @@ async function openDjMixer(view: RoomScene): Promise<void> {
     dance: () => {
       connection.emote("dance").catch(() => undefined);
     },
-  }, {
-    get now() {
-      return (performance.now() - origin) / 1000;
-    },
-    rows: () => (room?.snapshot.music ? mixedRows(room.snapshot.music) : silentRows),
-    put: (row, loop) => asked(connection.clubLoop(row, loop)),
-  }, musicButton(clubSound));
+  }, roomDecks(() => room?.snapshot.music ?? undefined, () => me?.id, (row, loop) => asked(connection.clubLoop(row, loop)), () => performance.now()), musicButton(clubSound));
   djMixer = panel.session;
   overlay.showDjMixer(panel);
 }

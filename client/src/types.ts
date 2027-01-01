@@ -522,11 +522,14 @@ export interface ForageView {
 }
 
 /**
- * What a DJ booth's room plays (Contracts.cs, ClubMusicView): its track, or the loops mixed over it, who last changed it,
- * and where the music is (`at`, seconds). `origin` is set as it arrives (net.ts): the performance.now() when it was at 0.
+ * What a DJ booth's room plays (Contracts.cs, ClubMusicView): its track, or the loops mixed over it, who put each on, and
+ * where the music is (`at`, seconds). `origin` is set as it arrives (net.ts): the performance.now() when it was at 0.
  */
 export interface ClubMusicView {
-  playerId?: string | null;
+  trackBy?: string | null;
+  beatBy?: string | null;
+  bassBy?: string | null;
+  melodyBy?: string | null;
   track: string;
   beat?: string | null;
   bass?: string | null;

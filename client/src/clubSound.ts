@@ -2,7 +2,7 @@
 // bar. A browser holds sound back until the player has pressed something, so it starts at their first tap or key. Turned
 // off, it stays off (in this browser); the game's "Sound off" silences it too. It stops out of the club and in a hidden tab.
 import { mutedKey } from "./cartRunSound";
-import { clubRows, clubTone, mixedCount, silentRows, type ClubRows } from "./clubMusic";
+import { anotherClock, aroundRound, clubRows, clubTone, mixedCount, musicRound, silentRows, type ClubRows } from "./clubMusic";
 import { barSeconds, mixRows } from "./djMix";
 import { MixPlayer, type MixContext } from "./djMixAudio";
 import type { ClubMusicView } from "./types";
@@ -12,10 +12,8 @@ export const musicOffKey = "pspsps.music.off";
 /** How far ahead of its bar a change is handed to the audio clock. */
 const ahead = 0.35;
 
-/** How far the audio clock may stray from the music before everything starts again in step. */
-const strayed = 0.3;
-
-const round = 64;
+/** How far the audio clock may fall behind the page's before everything starts again in step (the audio was held up). */
+const stalled = 0.3;
 
 export type ClubContext = MixContext & Pick<AudioContext, "state" | "suspend"> & Partial<Pick<AudioContext, "createBiquadFilter" | "createAnalyser">>;
 
@@ -44,8 +42,10 @@ export class ClubSound {
   private gestured = false;
   private loading = false;
   private failedAt: number | undefined;
-  // The audio clock's time when the music was at 0, and the last bar handed over; none while silent.
+  // The audio clock's time when the music was at 0, and the last bar handed over; none while silent. Kept as they are
+  // while it plays: the server's later answers arrive sooner or later, and must not start anything again.
   private anchor: number | undefined;
+  private since = { audio: 0, page: 0, origin: 0 };
   private bar = 0;
   private rows: ClubRows = silentRows;
 
@@ -73,12 +73,14 @@ export class ClubSound {
     this.tick();
   }
 
-  /** Where the music is, in seconds (within its round); 0 out of the club. */
+  /** Where the music heard is (or would be), in seconds within its round; 0 out of the club. */
   get seconds(): number {
     const music = this.host.music();
     if (!music) return 0;
-    const seconds = (this.host.clock() - (music.origin ?? 0)) / 1000;
-    return ((seconds % round) + round) % round;
+    const seconds = this.anchor !== undefined && this.audio
+      ? this.audio.context.currentTime - this.anchor
+      : (this.host.clock() - (music.origin ?? 0)) / 1000;
+    return ((seconds % musicRound) + musicRound) % musicRound;
   }
 
   /** What is heard now, for the end-to-end tests: the loops playing, the music's place, and how loud. */
@@ -98,12 +100,8 @@ export class ClubSound {
     if (!audio) return;
     const { context, player, filter } = audio;
     const now = context.currentTime;
-    const offset = now - this.seconds;
-    const drift = this.anchor === undefined ? 0 : ((((offset - this.anchor) % round) + round * 1.5) % round) - round / 2;
-    if (this.anchor === undefined || Math.abs(drift) > strayed) {
-      this.start(offset);
-    }
-    const anchor = this.anchor ?? offset;
+    if (this.anchor === undefined || this.moved(music, now)) this.start(music);
+    const anchor = this.anchor ?? now;
     const bar = Math.floor((now - anchor + ahead) / barSeconds);
     if (bar <= this.bar) return;
     this.bar = bar;
@@ -112,14 +110,22 @@ export class ClubSound {
     this.put(player, clubRows(music, bar), at, anchor);
   }
 
+  // Whether what plays is out of step for good: the audio was held up, or the music is on another clock.
+  private moved(music: ClubMusicView, now: number): boolean {
+    const behind = (this.host.clock() - this.since.page) / 1000 - (now - this.since.audio);
+    return Math.abs(behind) > stalled || Math.abs(aroundRound((music.origin ?? 0) - this.since.origin)) > anotherClock;
+  }
+
   // Joins the music where it is now.
-  private start(offset: number): void {
-    const music = this.host.music();
+  private start(music: ClubMusicView): void {
     const { audio } = this;
-    if (!music || !audio) return;
+    if (!audio) return;
     this.silence();
+    const now = audio.context.currentTime;
+    const offset = now - this.seconds;
     this.anchor = offset;
-    const at = audio.context.currentTime + 0.02;
+    this.since = { audio: now, page: this.host.clock(), origin: music.origin ?? 0 };
+    const at = now + 0.02;
     this.bar = Math.floor((at - offset) / barSeconds);
     if (audio.filter) audio.filter.frequency.value = clubTone(music);
     this.put(audio.player, clubRows(music, this.bar), at, offset);

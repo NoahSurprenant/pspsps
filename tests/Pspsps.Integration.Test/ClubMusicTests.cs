@@ -58,7 +58,7 @@ public sealed class ClubMusicTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(picked.PlayerId, Is.EqualTo(tom.Id));
+                Assert.That(picked.TrackBy, Is.EqualTo(tom.Id));
                 Assert.That((mixed.Beat, mixed.Bass, mixed.Melody), Is.EqualTo(("beat-busy", (string?)null, "melody-pulse")));
                 Assert.That(mixed.At, Is.InRange(0, ClubMusicView.Round));
             });
@@ -74,12 +74,58 @@ public sealed class ClubMusicTests
             Assert.Multiple(() =>
             {
                 Assert.That((back.Music!.Track, back.Music.Beat, back.Music.Melody), Is.EqualTo(("techno", "beat-busy", "melody-pulse")));
-                Assert.That(back.Music.PlayerId, Is.EqualTo(tom.Id));
+                Assert.That((back.Music.TrackBy, back.Music.BeatBy), Is.EqualTo(((Guid?)tom.Id, (Guid?)tom.Id)));
             });
         }
         finally
         {
             await editor.DiscardDraftAsync("cafe", tom.Id, ct);
+        }
+    }
+
+    [Test]
+    public async Task AnAdminsMute_StopsTheCatsLoops_ForGood_AndADatabaseThatHangs_NeverHoldsTheRoom()
+    {
+        var ct = CancellationToken.None;
+        var (admin, adminCookie) = await Game.SignInGuestAsync();
+        var (tom, tomCookie) = await Game.SignInGuestAsync();
+        Game.Admins.Add(admin.Id);
+        Game.Admins.Add(tom.Id);
+        await using var db = Db();
+        var editor = new RoomEditor(db, Game.Services.GetRequiredService<IRoomLibrary>(), TimeProvider.System);
+        var cafe = (await editor.GetAsync("cafe", ct))!.Published!;
+        var stage = new Prop(PropKinds.ClubDjStage, new Position(1.5, 0.5), 0.6, Block: 0.3);
+
+        try
+        {
+            Assert.That(await editor.SaveDraftAsync("cafe", cafe with { Props = [.. cafe.Props, stage] }, admin.Id, null, ct), Is.Empty);
+            await using var adminHub = await Game.ConnectAsync(adminCookie);
+            await using var tomHub = await Game.ConnectAsync(tomCookie);
+            var tomHears = new ClubMusicHeard(tomHub);
+            await tomHub.InvokeAsync<RoomSnapshot>("EnterWorld", WorldCatalog.PreviewId);
+            await tomHub.InvokeAsync<RoomSnapshot>("GoToRoom", "cafe");
+            await tomHub.InvokeAsync("Move", stage.Spot.X, stage.Spot.Z - stage.Radius - 0.4);
+
+            await using (await db.Database.BeginTransactionAsync(ct))
+            {
+                await db.Database.ExecuteSqlRawAsync("LOCK TABLE club_music IN ACCESS EXCLUSIVE MODE", ct);
+                // Heard by the room, and the call answers, though the table can't be written.
+                await tomHub.InvokeAsync("ClubLoop", "beat", "beat-busy").WaitAsync(TimeSpan.FromSeconds(15), ct);
+            }
+
+            await tomHub.InvokeAsync("ClubLoop", "bass", "bass-a");
+            await tomHears.Next(music => music.Bass == "bass-a");
+
+            await adminHub.InvokeAsync<object>("Moderate", tom.Id, "mute", "Noise", "1h");
+
+            var after = await tomHears.Next(music => music.Bass is null);
+            Assert.That((after.Beat, after.BeatBy), Is.EqualTo(((string?)null, (Guid?)null)));
+            var kept = await db.ClubMusic.AsNoTracking().SingleAsync(m => m.RoomKey == RoomKey.For(WorldCatalog.PreviewId, "cafe"), ct);
+            Assert.That((kept.Beat, kept.Bass), Is.EqualTo(((string?)null, (string?)null)));
+        }
+        finally
+        {
+            await editor.DiscardDraftAsync("cafe", admin.Id, ct);
         }
     }
 

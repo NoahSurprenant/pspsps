@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pspsps.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20270101123900_ClubMusicTable : Migration
+public partial class _20270101140710_ClubMusicTable : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -20,7 +20,10 @@ public partial class _20270101123900_ClubMusicTable : Migration
                 beat = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
                 bass = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
                 melody = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
-                changed_by = table.Column<Guid>(type: "uuid", nullable: true)
+                track_by = table.Column<Guid>(type: "uuid", nullable: true),
+                beat_by = table.Column<Guid>(type: "uuid", nullable: true),
+                bass_by = table.Column<Guid>(type: "uuid", nullable: true),
+                melody_by = table.Column<Guid>(type: "uuid", nullable: true)
             },
             constraints: table =>
             {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clubRows, clubTone, heardMusic, mixedCount, mixedRows } from "./clubMusic";
+import { clubRows, clubTone, heardMusic, mixedCount, mixedRows, MusicClock } from "./clubMusic";
 import { mixLoops, mixRows } from "./djMix";
 import { tracks } from "./djTracks";
 import type { ClubMusicView } from "./types";
@@ -34,9 +34,21 @@ describe("the club's music", () => {
     expect(clubTone(mix)).toBeGreaterThan(clubTone(playing("lofi")));
   });
 
-  it("plays the club's own track in place of what a muted cat put on", () => {
-    const music = playing("funk", { playerId: "tom", beat: "beat-busy" });
-    expect(heardMusic(music, (id) => id === "tom")).toMatchObject({ track: "disco", beat: null });
+  it("plays nothing a muted cat put on, whatever another changed since", () => {
+    const music = playing("funk", { trackBy: "tom", beat: "beat-busy", beatBy: "tom", bass: "bass-a", bassBy: "felix" });
+    expect(heardMusic(music, (id) => id === "tom")).toMatchObject({ track: "disco", beat: null, bass: "bass-a" });
+    expect(heardMusic(music, (id) => id === "felix")).toMatchObject({ track: "funk", beat: "beat-busy", bass: null });
     expect(heardMusic(music, () => false)).toBe(music);
   });
+
+  it("keeps one clock: a late answer moves nothing, an earlier one is taken, and a jump of bars is another clock", () => {
+    const clock = new MusicClock();
+    expect(clock.read(10, 20_000)).toBe(10_000);
+    expect(clock.read(12, 22_700)).toBe(10_000);
+    expect(clock.read(14, 23_950)).toBe(9950);
+    // The music's place goes round: the same clock a round later.
+    expect(clock.read(1, 74_950)).toBe(9950);
+    expect(clock.read(20, 39_950)).toBe(19_950);
+  });
+
 });

@@ -129,6 +129,11 @@ public interface IRoomGrain : IGrainWithStringKey
     Task PutClubLoop(Guid playerId, string row, string? loopId);
 
     /// <summary>
+    /// What the cat put on at the room's DJ booth stops, for everyone and for later: an admin muted or banned it.
+    /// </summary>
+    Task DropClubMusic(Guid playerId);
+
+    /// <summary>
     /// The cat throws at the spot (<paramref name="x"/>, <paramref name="z"/>): everyone who sees it is shown where from and
     /// where to (CatThrew). Refused too soon after its last throw; a spot too far off is thrown at as far as a cat throws.
     /// </summary>

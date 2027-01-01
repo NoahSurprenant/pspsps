@@ -137,7 +137,7 @@ public sealed class DjBoothTests
         {
             Assert.That((on, again), Is.EqualTo((true, false)));
             Assert.That((state.Beat, state.Bass, state.Melody), Is.EqualTo(("beat-skip", "bass-c", (string?)null)));
-            Assert.That(state.MusicChangedBy, Is.EqualTo(Tom));
+            Assert.That((state.TrackBy, state.BeatBy, state.BassBy, state.MelodyBy), Is.EqualTo(((Guid?)null, (Guid?)Tom, (Guid?)Tom, (Guid?)null)));
         });
 
         // The track it was on ends the mix.
@@ -177,14 +177,52 @@ public sealed class DjBoothTests
     {
         var state = new RoomState(Club());
 
-        state.Restore(new ClubMusic("tabby/club", "funk", "beat-busy", "bass-gone", null, Tom));
+        state.Restore(new ClubMusic("tabby/club", "funk", "beat-busy", "bass-gone", null).PutOnBy(Felix, Tom, null, null));
 
         Assert.Multiple(() =>
         {
             Assert.That((state.Track, state.Beat, state.Bass), Is.EqualTo(("funk", "beat-busy", (string?)null)));
-            Assert.That(state.MusicChangedBy, Is.EqualTo(Tom));
+            Assert.That((state.TrackBy, state.BeatBy), Is.EqualTo(((Guid?)Felix, (Guid?)Tom)));
             Assert.That(DjLoops.Rows, Is.EquivalentTo(new[] { "beat", "bass", "melody" }));
         });
+    }
+
+    [Test]
+    public void WhatAMutedCatPutOn_IsTakenOff_WhateverAnotherChangedSince()
+    {
+        var state = WithCats(Club());
+        state.Move(Tom, new Position(-1, -0.25));
+        state.Move(Felix, new Position(1, -0.25));
+        state.PlayTrack(Tom, "funk", Now);
+        state.PutLoop(Tom, "beat", "beat-skip", Now);
+        state.PutLoop(Felix, "bass", "bass-a", Now);
+
+        var dropped = state.DropMusicOf(Tom);
+        var again = state.DropMusicOf(Tom);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((dropped, again), Is.EqualTo((true, false)));
+            Assert.That((state.Track, state.Beat, state.Bass), Is.EqualTo((DjTracks.Default, (string?)null, "bass-a")));
+            Assert.That((state.TrackBy, state.BassBy), Is.EqualTo(((Guid?)null, (Guid?)Felix)));
+        });
+    }
+
+    [Test]
+    public void ACatThatLeft_HasItsPaceForgotten()
+    {
+        var state = WithCats(Club());
+        state.Move(Tom, new Position(-1, -0.25));
+        for (var press = 0; press < RoomState.LoopsPerWindow; press++)
+        {
+            state.PutLoop(Tom, "beat", press % 2 == 0 ? "beat-skip" : "beat-busy", Now);
+        }
+
+        state.Leave(Tom, "tom-tab");
+        state.Join(Tom, "Tom", FurColor.Grey, "tom-tab", Now);
+        state.Move(Tom, new Position(-1, -0.25));
+
+        Assert.That(state.PutLoop(Tom, "beat", "beat-steady", Now), Is.True);
     }
 
     [Test]

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest } from "./net";
+import { NetworkBannedError, decksRefusal, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest } from "./net";
 
 describe("messageOf", () => {
   it("keeps only the server's message from a hub error", () => {
@@ -13,6 +13,16 @@ describe("messageOf", () => {
     expect(messageOf(new Error("Cannot send data if the connection is not in the 'Connected' State."))).toBe("Connection lost. Getting you back…");
     expect(messageOf(new Error("Invocation canceled due to the underlying connection being closed."))).toBe("Connection lost. Getting you back…");
     expect(messageOf("odd")).toBe("odd");
+  });
+});
+
+describe("a refused change to the mix", () => {
+  it("is said plainly by a server from before the mixing, and as the server says it otherwise", () => {
+    const old = new Error("Failed to invoke 'ClubLoop' due to an error on the server. HubException: Method does not exist.");
+    const refused = new Error("HubException: Step up to the DJ booth to mix.");
+
+    expect(messageOf(decksRefusal(old))).toBe("Mixing for the room isn't ready yet: try again in a minute.");
+    expect(decksRefusal(refused)).toBe(refused);
   });
 });
 

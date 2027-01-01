@@ -80,10 +80,50 @@ export function clubTone(music: ClubMusicView): number {
 }
 
 /**
- * The music as this player gets it: what a cat they muted put on or mixed is not played to them (nor lit for them); they
- * get the club's own track instead.
+ * The music as this player gets it: nothing a cat they muted put on is played to them (nor lit for them), whatever others
+ * changed since. Such a loop's row is silent; their track gives way to the club's own.
  */
 export function heardMusic(music: ClubMusicView, muted: (playerId: string) => boolean): ClubMusicView {
-  if (!music.playerId || !muted(music.playerId)) return music;
-  return { ...music, track: "disco", beat: null, bass: null, melody: null };
+  const theirs = (by: string | null | undefined) => Boolean(by) && muted(by ?? "");
+  if (![music.trackBy, music.beatBy, music.bassBy, music.melodyBy].some(theirs)) return music;
+  return {
+    ...music,
+    track: theirs(music.trackBy) ? "disco" : music.track,
+    beat: theirs(music.beatBy) ? null : music.beat,
+    bass: theirs(music.bassBy) ? null : music.bass,
+    melody: theirs(music.melodyBy) ? null : music.melody,
+  };
+}
+
+/** The music goes round in this many seconds (ClubMusicView.Round). */
+export const musicRound = 64;
+
+/** <difference> of two places in the music, in milliseconds, the short way round. */
+export function aroundRound(difference: number): number {
+  const round = musicRound * 1000;
+  return ((((difference % round) + round * 1.5) % round) - round / 2);
+}
+
+/** How far a reading may be behind the clock kept before it is another clock altogether, in milliseconds: two bars. */
+export const anotherClock = 4000;
+
+/**
+ * The page's one clock for the music. Every answer of the server says where the music is; one that was slow to arrive reads
+ * late, so the clock kept moves only for an earlier reading (nearer the truth), or one bars away (the server's clock, or
+ * this page's, jumped).
+ */
+export class MusicClock {
+  private origin: number | undefined;
+
+  /** The performance.now() when the music was at 0, now that it is said to be at <at> seconds at <now>. */
+  read(at: number, now: number): number {
+    const said = now - at * 1000;
+    if (this.origin === undefined) {
+      this.origin = said;
+      return said;
+    }
+    const off = aroundRound(said - this.origin);
+    if (off < 0 || off > anotherClock) this.origin += off;
+    return this.origin;
+  }
 }

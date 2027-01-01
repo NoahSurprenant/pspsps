@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101123900_ClubMusicTable";
+    public override string LastMigrationId => "20270101140710_ClubMusicTable";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -556,25 +556,37 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(32)")
                     .HasColumnName("bass");
 
+                b.Property<Guid?>("BassBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("bass_by");
+
                 b.Property<string>("Beat")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
                     .HasColumnName("beat");
 
-                b.Property<Guid?>("ChangedBy")
+                b.Property<Guid?>("BeatBy")
                     .HasColumnType("uuid")
-                    .HasColumnName("changed_by");
+                    .HasColumnName("beat_by");
 
                 b.Property<string>("Melody")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
                     .HasColumnName("melody");
 
+                b.Property<Guid?>("MelodyBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("melody_by");
+
                 b.Property<string>("Track")
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
                     .HasColumnName("track");
+
+                b.Property<Guid?>("TrackBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("track_by");
 
                 b.HasKey("RoomKey")
                     .HasName("pk_club_music");

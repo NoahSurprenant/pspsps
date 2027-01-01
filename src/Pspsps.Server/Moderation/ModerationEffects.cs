@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 using Pspsps.Application.Moderation;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Moderation;
+using Pspsps.Domain.Worlds;
 using Pspsps.Server.Game;
 using Pspsps.Server.Hubs;
 
@@ -45,6 +46,11 @@ internal sealed partial class ModerationEffects(
         standings.Know(playerId, standing);
         // Through SignalR's user, which the backplane carries to the player's tabs on every pod.
         var player = hub.Clients.User(PlayerUserIdProvider.For(playerId));
+        if (action is ModerationAction.Mute or ModerationAction.Ban)
+        {
+            await DropClubMusicAsync(playerId);
+        }
+
         try
         {
             // Every pod reads the new standing at the player's next call, and a ban closes their tabs wherever they are.
@@ -77,6 +83,34 @@ internal sealed partial class ModerationEffects(
             LogNotTold(logger, e, playerId, action);
         }
     }
+
+    // A muted or banned cat's music stops in every booth's room, wherever the cat is now: it stays after its DJ leaves.
+    private async Task DropClubMusicAsync(Guid playerId)
+    {
+        if (rooms is null)
+        {
+            return;
+        }
+
+        foreach (var world in WorldCatalog.All.Append(WorldCatalog.Preview))
+        {
+            foreach (var room in rooms.OfWorld(world.Id).All.Where(r => r.HasDjBooth))
+            {
+                var key = RoomKey.For(world.Id, room.Id);
+                try
+                {
+                    await grains.GetGrain<IRoomGrain>(key).DropClubMusic(playerId);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    LogMusicNotDropped(logger, e, playerId, key);
+                }
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s music couldn't be stopped in room {RoomKey}")]
+    private static partial void LogMusicNotDropped(ILogger logger, Exception exception, Guid playerId, string roomKey);
 
     public async Task NetworksBannedAsync(IReadOnlyList<BannedAddress> banned)
     {

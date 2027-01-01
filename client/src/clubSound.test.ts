@@ -98,6 +98,30 @@ describe("the club's sound", () => {
     expect(sources[0]?.stopped).toBeCloseTo(102);
   });
 
+  it("starts nothing again as later answers arrive early or late, and keeps the loops that didn't change", async () => {
+    const { world, sources, pass, playing } = club();
+    world.pressed = true;
+    world.music = mix({ bass: "bass-a" });
+    await pass(1);
+    world.music = mix({ bass: "bass-a", origin: 10_900 });
+    await pass(1);
+    world.music = mix({ bass: "bass-c", origin: 9200 });
+    await pass(3);
+    expect(playing()).toEqual(["beat-skip", "bass-c"]);
+    // The beat, and the two basses: nothing else was ever started.
+    expect(sources).toHaveLength(3);
+  });
+
+  it("starts again in step when the audio was held up", async () => {
+    const { world, sources, pass, context } = club();
+    world.pressed = true;
+    world.music = mix();
+    await pass(1);
+    context.currentTime -= 1;
+    await pass(0.2);
+    expect(sources).toHaveLength(2);
+  });
+
   it("stays off once turned off, and is silenced by the game's Sound off", async () => {
     const { sound, world, saved, pass, playing } = club();
     world.pressed = true;

@@ -142,10 +142,13 @@ jobs:
           - name: layout-4
             suite: layout
             shard: "4/4"
-          # Each publishes every draft room, so it has a runner and a database to itself: one tours and pictures the
-          # world, one plays in it.
+          # Each publishes every draft room, so it has a runner and a database to itself: two tour and picture the
+          # world (outdoors, then the rooms indoors), one plays in it.
           - name: published-world
             suite: world
+            shard: ""
+          - name: published-world-rooms
+            suite: world-rooms
             shard: ""
           - name: published-world-play
             suite: world-play
@@ -267,6 +270,16 @@ jobs:
           compression-level: 0
           retention-days: 7
           overwrite: true
+      # Half a tour's pictures each, put together into one sheet by the job after (e2e/tour-sheet.mjs).
+      - name: Upload the tour's pictures
+        if: ${{ !cancelled() && hashFiles('e2e/tour-pictures/**') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tour-pictures-${{ matrix.name }}
+          path: e2e/tour-pictures/
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
       - name: Upload the shard's screenshots
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/**/*.png') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -306,16 +319,25 @@ jobs:
           pattern: e2e-screenshots-*
           path: e2e/screenshots
           merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tour-pictures-*
+          path: e2e/tour-pictures
+          merge-multiple: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: ${{ hashFiles('e2e/screenshots/*/*.png') != '' }}
+        if: ${{ hashFiles('e2e/screenshots/*/*.png', 'e2e/tour-pictures/*/*.png') != '' }}
         with:
           node-version: 26
       - name: Install Chromium for the contact sheets
-        if: ${{ hashFiles('e2e/screenshots/*/*.png') != '' }}
+        if: ${{ hashFiles('e2e/screenshots/*/*.png', 'e2e/tour-pictures/*/*.png') != '' }}
         working-directory: e2e
         run: |
           npm ci
           npx playwright install --with-deps chromium
+      - name: Put the tour's pictures on one sheet
+        if: ${{ !cancelled() && hashFiles('e2e/tour-pictures/*/*.png') != '' }}
+        working-directory: e2e
+        run: node tour-sheet.mjs
       # Each screen's sizes side by side, even when a test failed (the pictures may show why), uploaded unzipped so
       # each opens in the browser; the screenshots job links them on the PR.
       - name: Make the screenshot contact sheets

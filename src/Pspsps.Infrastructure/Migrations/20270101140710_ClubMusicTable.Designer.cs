@@ -12,8 +12,8 @@ using Pspsps.Infrastructure.Persistence;
 namespace Pspsps.Infrastructure.Migrations;
 
 [DbContext(typeof(PspspsDbContext))]
-[Migration("20270101123900_ClubMusicTable")]
-partial class _20270101123900_ClubMusicTable
+[Migration("20270101140710_ClubMusicTable")]
+partial class _20270101140710_ClubMusicTable
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -554,25 +554,37 @@ partial class _20270101123900_ClubMusicTable
                     .HasColumnType("character varying(32)")
                     .HasColumnName("bass");
 
+                b.Property<Guid?>("BassBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("bass_by");
+
                 b.Property<string>("Beat")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
                     .HasColumnName("beat");
 
-                b.Property<Guid?>("ChangedBy")
+                b.Property<Guid?>("BeatBy")
                     .HasColumnType("uuid")
-                    .HasColumnName("changed_by");
+                    .HasColumnName("beat_by");
 
                 b.Property<string>("Melody")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
                     .HasColumnName("melody");
 
+                b.Property<Guid?>("MelodyBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("melody_by");
+
                 b.Property<string>("Track")
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)")
                     .HasColumnName("track");
+
+                b.Property<Guid?>("TrackBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("track_by");
 
                 b.HasKey("RoomKey")
                     .HasName("pk_club_music");

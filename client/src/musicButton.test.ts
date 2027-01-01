@@ -25,8 +25,8 @@ describe("the club music's switch", () => {
     vi.stubGlobal("document", { createElement: () => button, querySelectorAll: () => [] });
     const music = { on: true, toggle() { this.on = !this.on; } };
     musicButton(music);
-    expect([button.title, button.getAttribute("aria-pressed")]).toEqual(["Music on", "true"]);
+    expect([button.title, button.getAttribute("aria-pressed")]).toEqual(["Music", "true"]);
     button.press();
-    expect([button.title, button.getAttribute("aria-pressed")]).toEqual(["Music off", "false"]);
+    expect([button.title, button.getAttribute("aria-pressed")]).toEqual(["Music", "false"]);
   });
 });

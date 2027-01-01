@@ -1,6 +1,7 @@
 import {
   HttpTransportType, HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection, type IHttpConnectionOptions,
 } from "@microsoft/signalr";
+import { MusicClock } from "./clubMusic";
 import type { FriendAction } from "./friends";
 import { droppedWords } from "./connectionNote";
 import { reconnectPolicy } from "./reconnect";
@@ -198,10 +199,17 @@ const buildHub: HubFactory = (options, refused) => new HubConnectionBuilder()
  * context in the call's headers, which the server's hub span continues), and the connection's life is logged: up,
  * dropped and reconnecting, back, closed, and taken over by another tab.
  */
+const musicClock = new MusicClock();
+
 /** The music, with the moment on this page's clock when it was at 0. */
 function stamped(music: ClubMusicView): ClubMusicView {
-  music.origin = performance.now() - music.at * 1000;
+  music.origin = musicClock.read(music.at, performance.now());
   return music;
+}
+
+/** What a refused change to the mix says: a server from before the mixing (during an update) is said plainly. */
+export function decksRefusal(error: unknown): unknown {
+  return isUnknown(error) ? new Error("Mixing for the room isn't ready yet: try again in a minute.") : error;
 }
 
 export class GameConnection {
@@ -686,8 +694,12 @@ export class GameConnection {
   }
 
   /** Puts <loop> into a row of the mix at the DJ booth the cat stands at (null: the row off), for the whole room. */
-  clubLoop(row: string, loop: string | null): Promise<void> {
-    return this.call("ClubLoop", row, loop);
+  async clubLoop(row: string, loop: string | null): Promise<void> {
+    try {
+      await this.call("ClubLoop", row, loop);
+    } catch (error) {
+      throw decksRefusal(error);
+    }
   }
 
   /** Puts on <track> at the DJ booth the cat stands at, for the whole room. */

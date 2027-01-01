@@ -199,18 +199,21 @@ public sealed record WeatherView(
 
 /// <summary>
 /// What a DJ booth's room plays: its <see cref="Track"/>, or the loops mixed over it (any of <see cref="Beat"/>,
-/// <see cref="Bass"/> and <see cref="Melody"/>). <see cref="PlayerId"/> last changed it, if a cat has. <see cref="At"/> is
+/// <see cref="Bass"/> and <see cref="Melody"/>), each with who put it on, if a cat did. <see cref="At"/> is
 /// where the music is, in seconds, within <see cref="Round"/> seconds that everything it plays fits into a whole number of
 /// times: every browser plays from there, so everyone hears the same part of the bar.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record ClubMusicView(
-    [property: Id(0)] Guid? PlayerId,
+    [property: Id(0)] Guid? TrackBy,
     [property: Id(1)] string Track,
     [property: Id(2)] string? Beat,
     [property: Id(3)] string? Bass,
     [property: Id(4)] string? Melody,
-    [property: Id(5)] double At)
+    [property: Id(5)] double At,
+    [property: Id(6)] Guid? BeatBy = null,
+    [property: Id(7)] Guid? BassBy = null,
+    [property: Id(8)] Guid? MelodyBy = null)
 {
     /// <summary>The seconds the music goes round in: every loop and every track's bars divide it.</summary>
     public const int Round = 64;
