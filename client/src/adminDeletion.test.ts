@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cappedText, carefulText, confirmed, deleteLabel, doomedHas, doomedWhen, friendWarnings, goesWith, keptText, planTitle,
+  cappedText, carefulText, confirmed, deleteLabel, doomedHas, doomedWhen, friendWarnings, goesWith, keptText, losingText, planTitle,
   type DeletionCounts, type DeletionPlan, type DoomedPlayer,
 } from "./adminDeletion";
 
@@ -49,6 +49,9 @@ describe("deleting players", () => {
     const friend = (displayName: string, pending: boolean, going: boolean) => ({ playerId: displayName, displayName, pending, going });
     expect(friendWarnings({ ...doomed, friends: [friend("Felix", false, false), friend("Tom", false, true), friend("Ann", true, false)] }))
       .toEqual(["Friends with Felix (stays), Tom (going too)", "Request not answered: Ann (stays)"]);
+    const both = { ...doomed, friends: [friend("Felix", false, false), friend("Tom", false, true)] };
+    expect(losingText({ ...plan, players: [both, both] })).toBe("Cats who stay will lose a friend or a request: Felix.");
+    expect(losingText(plan)).toBe("");
   });
 
   it("wants the number typed before cats who own things go", () => {

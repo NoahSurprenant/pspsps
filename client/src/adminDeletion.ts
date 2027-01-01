@@ -106,8 +106,9 @@ export function goesWith(counts: DeletionCounts): string {
 
 /** What stays behind. */
 export function keptText(counts: DeletionCounts): string {
+  const are = counts.reportsByKept === 1 ? "is" : "are";
   const reports = counts.reportsByKept > 0
-    ? ` ${count(counts.reportsByKept, "report")} they filed about cats who stay ${counts.reportsByKept === 1 ? "is" : "are"} kept.`
+    ? ` ${count(counts.reportsByKept, "report")} they filed about cats who stay ${are} kept.`
     : "";
   return `Banned networks stay banned.${reports}`;
 }
@@ -140,6 +141,13 @@ export function friendWarnings(player: DoomedPlayer): string[] {
     ...(friends ? [`Friends with ${friends}`] : []),
     ...(asked ? [`Request not answered: ${asked}`] : []),
   ];
+}
+
+/** Said first of all: the cats who stay and would lose a friend or a request; "" with none. */
+export function losingText(plan: DeletionPlan): string {
+  const staying = plan.players.flatMap((player) => player.friends.filter((friend) => !friend.going).map((friend) => friend.displayName));
+  const names = [...new Set(staying)];
+  return names.length === 0 ? "" : `Cats who stay will lose a friend or a request: ${names.join(", ")}.`;
 }
 
 /** The extra step for cats who signed in or own things. */

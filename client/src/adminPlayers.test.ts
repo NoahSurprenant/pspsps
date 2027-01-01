@@ -40,7 +40,7 @@ describe("a player on the admins' list", () => {
   });
 
   it("asks the server for the order chosen", () => {
-    expect(playerSorts[0].value).toBe("LastSeen:desc");
+    expect(playerSorts[0]?.value).toBe("LastSeen:desc");
     expect(sortAsked("Name:asc")).toEqual({ sort: "Name", ascending: true });
     expect(sortAsked("Coins:desc")).toEqual({ sort: "Coins", ascending: false });
   });

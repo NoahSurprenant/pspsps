@@ -156,7 +156,7 @@ export const playerSorts: readonly { value: string; label: string }[] = [
 
 /** What the server is asked for a chosen order. */
 export function sortAsked(value: string): { sort: string; ascending: boolean } {
-  const [sort, direction] = value.split(":");
+  const [sort = "LastSeen", direction] = value.split(":");
   return { sort, ascending: direction === "asc" };
 }
 

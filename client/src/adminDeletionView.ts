@@ -2,7 +2,7 @@
 
 import { button, messageOf } from "./adminParts";
 import {
-  cappedText, carefulText, confirmed, doomedHas, doomedWhen, friendWarnings, goesWith, keptText, planTitle,
+  cappedText, carefulText, confirmed, doomedHas, doomedWhen, friendWarnings, goesWith, keptText, losingText, planTitle,
   type DeletionPlan, type DoomedPlayer, type Selection,
 } from "./adminDeletion";
 import { count } from "./adminPlayers";
@@ -84,6 +84,7 @@ function contents(
     title,
     ...note(message, "warning"),
     ...note(cappedText(plan)),
+    ...note(losingText(plan), "warning"),
     ...note(goesWith(plan.counts)),
     ...note(plan.players.length > 0 ? keptText(plan.counts) : "", "quiet"),
     ...(plan.players.length > 0 ? [el("ul", { className: "list doomed" }, ...plan.players.map(doomedRow))] : []),
