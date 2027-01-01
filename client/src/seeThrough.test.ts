@@ -4,7 +4,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
-import { SeeThrough, seenThrough } from "./seeThrough";
+import { SeeThrough, seenThrough, standsTall } from "./seeThrough";
 
 const cat = new Vector3(0, 0, 0);
 const eye = new Vector3(0, 12, -24);
@@ -49,6 +49,9 @@ describe("the scenery's materials", () => {
     box.metadata = { faces: {} };
     const other = CreateBox("cat", {}, scene);
     other.material = new StandardMaterial("cat", scene);
+    const slope = CreateBox("terrace", {}, scene);
+    slope.material = new StandardMaterial("terrace", scene);
+    standsTall(slope);
     return { scene, plugins: (name: string) => scene.getMaterialByName(name)?.pluginManager?.getPlugin("SeeThrough") };
   };
 
@@ -71,6 +74,7 @@ describe("the scenery's materials", () => {
 
     through.update(scene, eye, cat, 1);
     expect(defines()).toBe(true);
+    expect(plugins("terrace"), "a hillside the cat can walk on hides it as well as any wall").toBeTruthy();
     expect(plugins("cat")).toBeFalsy();
     through.update(scene, eye, cat, 0);
     expect(defines()).toBe(false);

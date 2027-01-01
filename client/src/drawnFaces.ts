@@ -20,8 +20,9 @@ const drawnOf = (mesh: Mesh): DrawnFaces | undefined => {
 /** Draws those of the indices of <mesh> given as (start, count). */
 export function drawStretches(mesh: Mesh, drawn: readonly (readonly [number, number])[]): SubMesh[] {
   mesh.subMeshes = [];
-  for (const [start, count] of drawn) new SubMesh(0, 0, mesh.getTotalVertices(), start, count, mesh);
-  return mesh.subMeshes;
+  const parts = drawn.map(([start, count]) => new SubMesh(0, 0, mesh.getTotalVertices(), start, count, mesh));
+  mesh.subMeshes = parts;
+  return parts;
 }
 
 /** Gives <mesh> its triangles for a view <turned> or not, with the <hidden> walls of the <floor> left out. */

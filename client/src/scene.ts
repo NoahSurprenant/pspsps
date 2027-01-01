@@ -32,7 +32,7 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { CameraTurn, followWeight, hiddenSides, turnedStep } from "./cameraTurn";
 import { showView } from "./drawnFaces";
-import { SeeThrough } from "./seeThrough";
+import { SeeThrough, standsTall } from "./seeThrough";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sameDoor, sealedTo } from "./doors";
@@ -819,7 +819,7 @@ export class RoomScene {
       // The still furniture and its changing parts, and the targets: a walking tap on a target goes beside it, as on any prop.
       const decor: (AbstractMesh | undefined)[] = [...this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh), ...(this.gardens?.meshes ?? [])];
       // What is seen through takes no tap: it goes on to what is seen behind it.
-      hits = hits.filter((pick) => !(pick.pickedPoint && decor.includes(pick.pickedMesh ?? undefined) && this.seeThrough.at(pick.pickedPoint) > 0.5));
+      hits = hits.filter((pick) => !(pick.pickedPoint && (decor.includes(pick.pickedMesh ?? undefined) || floors.has(pick.pickedMesh as AbstractMesh)) && this.seeThrough.at(pick.pickedPoint) > 0.5));
       if (this.editing) {
         this.editTap(hits, floors, decor);
         return;
@@ -1024,8 +1024,10 @@ export class RoomScene {
     for (const path of chunk.paths ?? []) {
       floors.add(this.drawFloorStrip(chunk.roomId, { x: cx + path.x, z: cz + path.z, width: path.width, depth: path.depth }, this.snowed(look.floorColour)));
     }
-    for (const path of chunk.raised ?? []) floors.add(this.drawRaisedPath(chunk.roomId, path));
-    for (const part of this.drawTerraces(chunk)) floors.add(part);
+    for (const part of [...(chunk.raised ?? []).map((path) => this.drawRaisedPath(chunk.roomId, path)), ...this.drawTerraces(chunk)]) {
+      standsTall(part);
+      floors.add(part);
+    }
     // The floor's dark edge: a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
     // screen backs the camera away), covered whatever lay flat on the floor, the pond.
     this.drawEdge(chunk, chunk === drawn.marked, look.floorShape !== undefined);
@@ -2099,7 +2101,10 @@ export class RoomScene {
     }
     const drawn = (name: string, [first, ...rest]: VertexData[]) => meshOf(this.scene, name, first?.merge(rest, true));
     const rim = drawn("terrace-edge", edges);
-    if (rim) rim.isPickable = false;
+    if (rim) {
+      rim.isPickable = false;
+      standsTall(rim);
+    }
     return drawn(`terrace-${roomId}`, blocks);
   }
 

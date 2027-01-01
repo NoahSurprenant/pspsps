@@ -29,7 +29,7 @@ const nearEnd = 0.5;
 const low = 0.2;
 const high = 0.5;
 /** The share of pixels left of what is wholly seen through. */
-const ghost = 0.15;
+const ghost = 0.12;
 const catMiddle = 0.7;
 
 const smooth = (from: number, to: number, value: number): number => {
@@ -123,7 +123,15 @@ class SeeThroughPlugin extends MaterialPluginBase {
 
 /** The painted and written planes among the scenery, besides what is built of parts (which keeps its faces: props.ts). */
 const planes = new Set(["back-wall-front", "clock", "score"]);
-const isScenery = (mesh: AbstractMesh): boolean => planes.has(mesh.name) || (mesh.metadata as { faces?: unknown } | null)?.faces !== undefined;
+const isScenery = (mesh: AbstractMesh): boolean => {
+  const drawn = mesh.metadata as { faces?: unknown; tall?: boolean } | null;
+  return planes.has(mesh.name) || drawn?.faces !== undefined || drawn?.tall === true;
+};
+
+/** Marks a floor that rises (a terrace, a slope, a raised path): it can stand before the cat like any other scenery. */
+export function standsTall(mesh: AbstractMesh): void {
+  mesh.metadata = { ...(mesh.metadata as object | null), tall: true };
+}
 
 /** A room's see-through. */
 export class SeeThrough {
