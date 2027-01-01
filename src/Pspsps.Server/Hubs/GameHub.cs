@@ -863,7 +863,7 @@ public sealed partial class GameHub(
     }
 
     // A cat muted everywhere doesn't get to play everyone its music either.
-    private Task EnsureMayDj() => PlayersRule(async () =>
+    private Task<bool> EnsureMayDj() => PlayersRule(async () =>
     {
         await standings.EnsureMayChatAsync(PlayerId, Context.ConnectionAborted);
         return true;

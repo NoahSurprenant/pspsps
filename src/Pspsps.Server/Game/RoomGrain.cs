@@ -424,14 +424,14 @@ internal sealed partial class RoomGrain(
         await MusicChanged();
     }
 
-    public async Task PutClubLoop(Guid playerId, string row, string? loop)
+    public async Task PutClubLoop(Guid playerId, string row, string? loopId)
     {
         if (_world is not null)
         {
             throw new GameRuleException("There's no DJ booth here.");
         }
 
-        if (Rule(() => _state.PutLoop(playerId, row, loop, time.GetUtcNow())))
+        if (Rule(() => _state.PutLoop(playerId, row, loopId, time.GetUtcNow())))
         {
             await MusicChanged();
         }

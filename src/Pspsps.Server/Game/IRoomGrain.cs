@@ -123,10 +123,10 @@ public interface IRoomGrain : IGrainWithStringKey
     Task PlayTrack(Guid playerId, string track);
 
     /// <summary>
-    /// The cat, at the room's DJ booth, puts <paramref name="loop"/> into the mix's <paramref name="row"/> (null: the row
+    /// The cat, at the room's DJ booth, puts <paramref name="loopId"/> into the mix's <paramref name="row"/> (null: the row
     /// off) for everyone here (ClubMusicChanged). Refused away from the booth, or when the cat changes them too fast.
     /// </summary>
-    Task PutClubLoop(Guid playerId, string row, string? loop);
+    Task PutClubLoop(Guid playerId, string row, string? loopId);
 
     /// <summary>
     /// The cat throws at the spot (<paramref name="x"/>, <paramref name="z"/>): everyone who sees it is shown where from and
