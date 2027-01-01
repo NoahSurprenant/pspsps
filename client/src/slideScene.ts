@@ -260,9 +260,16 @@ function layStrip(lay: Laying, d: number, u: number, across: number, look: Slide
   lay.put(block(0, 0, 0, across - 0.06, 0.02, 2.4, look.speedStrip, { outlined: false }), { d, u }, 0.012);
   for (const step of [-0.7, 0, 0.7]) {
     for (const side of [-1, 1]) {
-      lay.put(block(0, 0, 0, 0.08, 0.01, 0.34, look.speedMark, { turn: [0, side * 0.7, 0], outlined: false }), { d: d + step, u: u + side * 0.1 }, 0.026);
+      lay.put(block(0, 0, 0, 0.08, 0.01, 0.34, look.speedMark, { turn: [0, -side * 0.7, 0], outlined: false }), { d: d + step, u: u + side * 0.1 }, 0.026);
     }
   }
+}
+
+/** One speed strip's parts, laid on <course> (for the tests, which hold its arrows to pointing down the run). */
+export function stripParts(course: Course, spot: Spot, look: SlideLook): Part[] {
+  const lay = new Laying(course);
+  layStrip(lay, spot.d, spot.u, 1, look);
+  return lay.parts;
 }
 
 function layPine(lay: Laying, spot: Spot, size: number, look: SlideLook): void {

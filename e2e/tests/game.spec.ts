@@ -671,8 +671,13 @@ test("a guest fishes at the pond and is paid in coins", async ({ page }) => {
   expect(away, "it casts once it is seen at the water, not on its way there").toBeLessThan(0.5);
 
   // The bite comes 3-9 s later, at a moment only the server knows; then there are 1.5 s to reel.
+  const early = await page.getByRole("button", { name: "Reel in" }).boundingBox();
   const reel = page.getByRole("button", { name: "Reel!" });
   await expect(reel).toBeVisible({ timeout: 15_000 });
+  const atBite = await reel.boundingBox();
+  for (const side of ["x", "y", "width", "height"] as const) {
+    expect(atBite?.[side], `Reel! is where Reel in was (${side})`).toBeCloseTo(early?.[side] ?? -99, 0);
+  }
   // A double click reels in once: a second Reel would answer "Cast your line first." over the catch.
   await reel.dblclick();
 
