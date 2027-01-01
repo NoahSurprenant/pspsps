@@ -707,6 +707,12 @@ async function refreshStanding(): Promise<void> {
 async function showBanIfBanned(): Promise<void> {
   try {
     const player = await fetchMe();
+    // Signed in no longer (the cat was deleted): the page starts afresh.
+    if (!player && me) {
+      connection.stop();
+      window.location.reload();
+      return;
+    }
     if (player?.ban && !isBanned) {
       isBanned = true;
       loading.cancel();

@@ -33,6 +33,32 @@ public sealed partial class OnlinePlayers(IGrainFactory grains, IRoomLibrary roo
     }
 
     /// <summary>
+    /// As <see cref="NowAsync"/>, but null unless every world answered: for what must not be done to a player who is
+    /// playing.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, WorldDefinition>?> EveryWorldAsync()
+    {
+        var worlds = WorldCatalog.All.Append(WorldCatalog.Preview).ToList();
+        var players = await Task.WhenAll(worlds.Select(world =>
+            Answered<IReadOnlyList<Guid>?>(async () => await grains.GetGrain<IWorldGrain>(world.Id).GetPlayers(), null)));
+        if (players.Any(inIt => inIt is null))
+        {
+            return null;
+        }
+
+        var online = new Dictionary<Guid, WorldDefinition>();
+        foreach (var (world, inIt) in worlds.Zip(players))
+        {
+            foreach (var playerId in inIt!)
+            {
+                online[playerId] = world;
+            }
+        }
+
+        return online;
+    }
+
+    /// <summary>
     /// Where each of <paramref name="playerIds"/> is, to read: "Town Square, Tabby", "At home, Tabby", or the world alone
     /// when they are between rooms. Only those <paramref name="online"/>.
     /// </summary>

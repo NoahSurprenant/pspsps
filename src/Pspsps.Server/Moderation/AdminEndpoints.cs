@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Pspsps.Application.Moderation;
+using Pspsps.Application.Players;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain;
 using Pspsps.Server.Auth;
@@ -238,10 +239,11 @@ public static class AdminEndpoints
 public sealed class NotBannedRequirement : IAuthorizationRequirement;
 
 /// <summary>
-/// Allows a hub connection unless its player is banned now (<see cref="StandingCache"/>), or the network it comes from is
-/// (<see cref="AddressGuard"/>; never for an admin).
+/// Allows a hub connection unless its player is deleted, or banned now (<see cref="StandingCache"/>), or the network it comes
+/// from is (<see cref="AddressGuard"/>; never for an admin).
 /// </summary>
-internal sealed class NotBannedHandler(StandingCache standings, AddressGuard networks)
+internal sealed partial class NotBannedHandler(
+    StandingCache standings, AddressGuard networks, IServiceScopeFactory scopes, ILogger<NotBannedHandler> logger)
     : AuthorizationHandler<NotBannedRequirement>
 {
     protected override async Task HandleRequirementAsync(
@@ -260,6 +262,30 @@ internal sealed class NotBannedHandler(StandingCache standings, AddressGuard net
             return;
         }
 
+        // A deleted cat's browser still holds its cookie: it gets no connection, and finds itself signed out.
+        if (await IsGoneAsync(playerId))
+        {
+            return;
+        }
+
         context.Succeed(requirement);
     }
+
+    // A database that can't answer keeps nobody out.
+    private async Task<bool> IsGoneAsync(Guid playerId)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IPlayerService>().FindAsync(playerId, CancellationToken.None) is null;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LogNotLooked(logger, e, playerId);
+            return false;
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't look up player {PlayerId} as they connected")]
+    private static partial void LogNotLooked(ILogger logger, Exception exception, Guid playerId);
 }

@@ -37,6 +37,21 @@ export interface PlayerLine {
   banned: boolean;
   muted: boolean;
   warnings: number;
+  coins: number;
+  /** A guest with no coins, nothing bought or won, no frog, friend or history. */
+  hasNothing: boolean;
+  /** Not seen again after the hour they were made in. */
+  oneVisit: boolean;
+  friends: number;
+  /** Requests to be friends, to or from them, not answered yet. */
+  requests: number;
+}
+
+/** A friend, or a request between them, as the player sees it (PlayerFriendView). */
+export interface PlayerFriend {
+  playerId: string;
+  displayName: string;
+  state: "Friends" | "RequestSent" | "RequestReceived";
 }
 
 /** A page of the list (PlayerPageView). */
@@ -110,6 +125,7 @@ export interface PlayerRecord {
   reportsByCount: number;
   reportsBy: PlayerReport[];
   history: ModerationLogLine[];
+  friends: PlayerFriend[];
 }
 
 /** The list's filters, as the server names them. */
@@ -119,7 +135,47 @@ export const playerFilters: readonly { value: string; label: string }[] = [
   { value: "Guests", label: "Guests" },
   { value: "SignedIn", label: "Signed in" },
   { value: "Sanctioned", label: "Banned or muted" },
+  { value: "NothingYet", label: "Guests with nothing" },
+  { value: "Throwaways", label: "Guests with nothing who never came back" },
+  { value: "WithFriends", label: "With friends or requests" },
 ];
+
+/** The list's orders, as "sort:direction". */
+export const playerSorts: readonly { value: string; label: string }[] = [
+  { value: "LastSeen:desc", label: "Last seen, newest first" },
+  { value: "LastSeen:asc", label: "Last seen, longest ago first" },
+  { value: "Made:desc", label: "Made, newest first" },
+  { value: "Made:asc", label: "Made, oldest first" },
+  { value: "Name:asc", label: "Name, A to Z" },
+  { value: "Name:desc", label: "Name, Z to A" },
+  { value: "Coins:desc", label: "Coins, most first" },
+  { value: "Coins:asc", label: "Coins, fewest first" },
+  { value: "Friends:desc", label: "Friends, most first" },
+  { value: "Friends:asc", label: "Friends, fewest first" },
+];
+
+/** What the server is asked for a chosen order. */
+export function sortAsked(value: string): { sort: string; ascending: boolean } {
+  const [sort, direction] = value.split(":");
+  return { sort, ascending: direction === "asc" };
+}
+
+/** What tells a throwaway from a player, in a line. */
+export function haveText(player: PlayerLine): string {
+  const has = player.hasNothing ? "Nothing of their own" : count(player.coins, "coin");
+  return [
+    has,
+    count(player.friends, "friend"),
+    ...(player.requests > 0 ? [count(player.requests, "request")] : []),
+    ...(player.oneVisit ? ["never came back"] : []),
+  ].join(" · ");
+}
+
+/** What stands between a player and one named on their page, after the name. */
+export function friendState(state: PlayerFriend["state"]): string {
+  const words = { Friends: "Friends", RequestSent: "They asked, not answered yet", RequestReceived: "Asked them, not answered yet" };
+  return words[state];
+}
 
 /** A moment, or that it isn't known. */
 export const known = (at: string | null, format: TimeFormat = {}): string => (at === null ? notKnown : when(at, format));

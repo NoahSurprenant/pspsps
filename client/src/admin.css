@@ -404,3 +404,70 @@ h2:focus {
 .panel > .row {
   width: 100%;
 }
+
+/* Ticking players to delete them. */
+.chosen {
+  margin-bottom: 0.6rem;
+}
+
+/* A row's tick: above the row's link, which covers the whole row. */
+.check.tick {
+  z-index: 1;
+  flex: none;
+  align-self: flex-start;
+  justify-content: center;
+  width: 2.75rem;
+  margin-left: -0.6rem;
+}
+
+.check:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button.danger {
+  background: #f29b8f;
+}
+
+.doom {
+  box-sizing: border-box;
+  width: min(40rem, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
+  padding: 0 1rem;
+  background: #bfe3f2;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.doom::backdrop {
+  background: rgb(42 34 48 / 0.5);
+}
+
+.doom h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+}
+
+.doom li p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.warning {
+  font-weight: bold;
+  color: #8a1f11;
+}
+
+/* The buttons stay in reach under a long list. */
+.doom-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  background: #bfe3f2;
+}

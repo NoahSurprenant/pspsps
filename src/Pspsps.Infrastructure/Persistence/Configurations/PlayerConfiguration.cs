@@ -38,6 +38,10 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         // column of the database's own, so the list is read in order from its index whichever server wrote the row.
         builder.Property<DateTimeOffset>(LastKnown).HasComputedColumnSql("COALESCE(last_seen, created_at)", stored: true);
         builder.HasIndex(LastKnown, nameof(Player.Id));
+        // The list's other orders, each read from its index too.
+        builder.HasIndex(nameof(Player.CreatedAt), nameof(Player.Id));
+        builder.HasIndex(nameof(Player.DisplayName), nameof(Player.Id));
+        builder.HasIndex(nameof(Player.Coins), nameof(Player.Id));
         // Whatever the code above does, coins never go below zero.
         builder.ToTable(t => t.HasCheckConstraint("ck_players_coins_not_negative", "coins >= 0"));
 

@@ -133,8 +133,15 @@ public static partial class AuthEndpoints
             HttpContext http, IPlayerService players, IModerationService moderation, AddressGuard networks,
             CancellationToken ct) =>
         {
-            if (http.User.GetPlayerId() is not { } id || await players.FindAsync(id, ct) is not { } player)
+            if (http.User.GetPlayerId() is not { } id)
             {
+                return Results.NoContent();
+            }
+
+            if (await players.FindAsync(id, ct) is not { } player)
+            {
+                // The cat was deleted: its cookie goes too, for a clean start.
+                await http.SignOutAsync(AuthSetup.GameScheme);
                 return Results.NoContent();
             }
 

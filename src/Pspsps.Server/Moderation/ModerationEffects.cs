@@ -26,6 +26,13 @@ public interface IModerationEffects
     /// </summary>
     Task NetworksBannedAsync(IReadOnlyList<BannedAddress> banned);
 
+    /// <summary>
+    /// The players <paramref name="deleted"/> are gone: any tab of theirs is closed on every pod, visitors leave their
+    /// homes, their houses leave the lane, what the <paramref name="musicians"/> put on stops being theirs, and the
+    /// <paramref name="friends"/> who stay are told their lists changed. Never throws: they are gone already.
+    /// </summary>
+    Task DeletedAsync(IReadOnlyList<Guid> deleted, IReadOnlyList<Guid> friends, IReadOnlyList<Guid> musicians);
+
     /// <summary>The networks' bans were lifted: this pod lets them in at once (other pods within seconds).</summary>
     void NetworksLifted(IReadOnlyList<string> addressHashes);
 }
@@ -83,6 +90,53 @@ internal sealed partial class ModerationEffects(
             LogNotTold(logger, e, playerId, action);
         }
     }
+
+    public async Task DeletedAsync(IReadOnlyList<Guid> deleted, IReadOnlyList<Guid> friends, IReadOnlyList<Guid> musicians)
+    {
+        ArgumentNullException.ThrowIfNull(deleted);
+        ArgumentNullException.ThrowIfNull(friends);
+        ArgumentNullException.ThrowIfNull(musicians);
+        foreach (var playerId in musicians)
+        {
+            await DropClubMusicAsync(playerId);
+        }
+
+        foreach (var playerId in deleted)
+        {
+            try
+            {
+                standings.Forget(playerId);
+                await signal.SendAsync(playerId, close: true);
+                await grains.GetGrain<ILaneGrain>(ILaneGrain.Key).VisitorsChanged(playerId);
+                var home = grains.GetGrain<IRoomGrain>(RoomKey.ForHome(playerId));
+                var visitors = await home.CatsHere();
+                if (visitors.Count > 0)
+                {
+                    await home.SendOut(visitors, "That home is gone.");
+                }
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                LogNotCleared(logger, e, playerId);
+            }
+        }
+
+        foreach (var friend in friends)
+        {
+            try
+            {
+                // The list is read again whoever it names.
+                await hub.Clients.User(PlayerUserIdProvider.For(friend)).FriendsChanged(Guid.Empty);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                LogNotCleared(logger, e, friend);
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} was deleted or lost a friend, and the game couldn't be told at once")]
+    private static partial void LogNotCleared(ILogger logger, Exception exception, Guid playerId);
 
     // A muted or banned cat's music stops in every booth's room, wherever the cat is now: it stays after its DJ leaves.
     private async Task DropClubMusicAsync(Guid playerId)

@@ -34,17 +34,22 @@ internal sealed class PlayerDirectory(
         ArgumentNullException.ThrowIfNull(search);
         _ = Moderator.Of(adminId, admins.Current);
         var now = time.GetUtcNow();
-        var found = Matching(Filtered(db.Players.AsNoTracking(), search, now), search, now);
+        var found = PlayerQueries.Found(db, search, now);
         var total = await found.CountAsync(cancellationToken);
         var page = Math.Clamp(search.Page, 0, Math.Max(0, (total - 1) / PlayerSearch.PageSize));
-        var rows = await found
-            .OrderByDescending(p => EF.Property<DateTimeOffset>(p, PlayerColumns.LastKnown))
-            .ThenByDescending(p => p.Id)
+        var rows = await PlayerQueries.Sorted(db, found, search.Sort, search.Ascending)
             .Skip(page * PlayerSearch.PageSize)
             .Take(PlayerSearch.PageSize)
             .Select(AsRow)
             .ToListAsync(cancellationToken);
-        return new PlayerPage(await LinesAsync(rows, now, cancellationToken), total, page);
+        var ids = rows.Select(r => r.Id).ToList();
+        var nothing = await db.Players.AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .Where(PlayerQueries.HasNothing(db))
+            .Select(p => p.Id)
+            .ToListAsync(cancellationToken);
+        var lines = await LinesAsync(rows, now, cancellationToken);
+        return new PlayerPage([.. lines.Select(l => l with { HasNothing = nothing.Contains(l.PlayerId) })], total, page);
     }
 
     public async Task<PlayerRecord?> FindAsync(Guid adminId, Guid playerId, CancellationToken cancellationToken)
@@ -100,95 +105,39 @@ internal sealed class PlayerDirectory(
             [
                 .. history.Select(e => new ModerationLogLine(
                     playerId, line.DisplayName, e.Kind, e.ByPlayerId, NameOf(e.ByPlayerId), e.At, e.Reason, e.Until, e.Address)),
-            ]);
-    }
-
-    private static readonly Expression<Func<Player, Row>> AsRow =
-        p => new Row(p.Id, p.DisplayName, p.FurColor, p.IsGuest, p.CreatedAt, p.LastSeen);
-
-    private IQueryable<Player> Filtered(IQueryable<Player> players, PlayerSearch search, DateTimeOffset now)
-    {
-        var online = search.Online;
-        return search.Filter switch
+            ])
         {
-            PlayerFilter.Online => players.Where(p => online.Contains(p.Id)),
-            PlayerFilter.Guests => players.Where(p => p.IsGuest),
-            PlayerFilter.SignedIn => players.Where(p => !p.IsGuest),
-            PlayerFilter.Sanctioned => players.Where(p => db.Moderation
-                .Where(m => (m.BanReason != null && (m.BannedUntil == null || m.BannedUntil > now))
-                    || (m.MuteReason != null && m.MutedUntil > now))
-                .Select(m => m.PlayerId).Contains(p.Id)),
-            _ => players,
+            Friends = await FriendsAsync(playerId, cancellationToken),
         };
     }
 
-    // Each place looked in is a list of player IDs the database makes once, not a look per player.
-    private IQueryable<Player> Matching(IQueryable<Player> players, PlayerSearch search, DateTimeOffset now)
+    private async Task<IReadOnlyList<PlayerFriend>> FriendsAsync(Guid playerId, CancellationToken cancellationToken)
     {
-        var text = Cleaned(search.Text);
-        if (text.Length == 0)
+        var friendships = await db.Friendships.AsNoTracking()
+            .Where(f => f.FirstPlayerId == playerId || f.SecondPlayerId == playerId)
+            .ToListAsync(cancellationToken);
+        Guid Other(Friendship f) => f.FirstPlayerId == playerId ? f.SecondPlayerId : f.FirstPlayerId;
+        var names = await NamesAsync(friendships.Select(Other), cancellationToken);
+        FriendState State(Friendship f)
         {
-            return players;
+            if (f.Status == FriendshipStatus.Accepted)
+            {
+                return FriendState.Friends;
+            }
+
+            return f.RequesterId == playerId ? FriendState.RequestSent : FriendState.RequestReceived;
         }
 
-        if (Guid.TryParse(text, out var id))
-        {
-            return players.Where(p => p.Id == id);
-        }
-
-        var since = PlayerAddress.RecentSince(now);
-        var recent = db.PlayerAddresses.Where(a => a.LastSeen > since);
-        if (search.NetworkHash is { } hash)
-        {
-            // A whole address: everyone on its network (an IPv6 household or phone has many addresses). An IPv6 one may be
-            // only the start of what is looked for: "2001:db8::" is an address too, and every one under it is meant.
-            var under = text.Contains(':', StringComparison.Ordinal) ? StartOfAddress(text) : null;
-            return players.Where(p => recent
-                .Where(a => a.AddressHash == hash || (under != null && EF.Functions.Like(a.Address!, under, Escape)))
-                .Select(a => a.PlayerId).Contains(p.Id));
-        }
-
-        var like = "%" + Escaped(text) + "%";
-        // The start of an address ("192.0.2.", "2001:db8:"), only for text that looks like one.
-        var start = LooksLikeAnAddress(text) ? StartOfAddress(text) : null;
-#pragma warning disable CA1304, CA1311, CA1862 // these run in the database, as its lower(): there is no culture to pick
-        return players.Where(p =>
-            EF.Functions.Like(p.DisplayName.ToLower(), like, Escape)
-            || p.Logins.Any(l => EF.Functions.Like(l.Name!.ToLower(), like, Escape) || EF.Functions.Like(l.Email!.ToLower(), like, Escape))
-            || db.ModerationEntries
-                .Where(e => e.Kind == ModerationKind.Renamed && EF.Functions.Like(e.Reason!.ToLower(), like, Escape))
-                .Select(e => e.PlayerId).Contains(p.Id)
-            || db.Reports.Where(r => EF.Functions.Like(r.ReportedName.ToLower(), like, Escape)).Select(r => r.ReportedId).Contains(p.Id)
-            || (start != null && recent.Where(a => EF.Functions.Like(a.Address!, start, Escape)).Select(a => a.PlayerId).Contains(p.Id)));
-#pragma warning restore CA1304, CA1311, CA1862
+        return
+        [
+            .. friendships.Select(f => new PlayerFriend(Other(f), names.GetValueOrDefault(Other(f), Gone), State(f)))
+                .OrderByDescending(f => f.State == FriendState.Friends)
+                .ThenBy(f => f.DisplayName, StringComparer.OrdinalIgnoreCase),
+        ];
     }
 
-    private const string Escape = "\\";
-
-    // Trimmed and no longer than is looked for, without what no name has and the database can't be asked for: control
-    // characters (a NUL), and half of a character cut in two.
-    private static string Cleaned(string? text)
-    {
-        var kept = string.Concat((text ?? "").Where(c => !char.IsControl(c))).Trim();
-        if (kept.Length > PlayerSearch.MaxTextLength)
-        {
-            kept = kept[..(char.IsHighSurrogate(kept[PlayerSearch.MaxTextLength - 1]) ? PlayerSearch.MaxTextLength - 1 : PlayerSearch.MaxTextLength)];
-        }
-
-        return kept;
-    }
-
-    // Addresses starting with <text>. "2001:db8::" is looked for as "2001:db8:": few addresses under it have the "::" there.
-    private static string StartOfAddress(string text) =>
-        Escaped(text.EndsWith("::", StringComparison.Ordinal) ? text[..^1] : text) + "%";
-
-    private static string Escaped(string text) => text.ToLowerInvariant()
-        .Replace(Escape, Escape + Escape, StringComparison.Ordinal)
-        .Replace("%", Escape + "%", StringComparison.Ordinal)
-        .Replace("_", Escape + "_", StringComparison.Ordinal);
-
-    private static bool LooksLikeAnAddress(string text) =>
-        text.AsSpan().IndexOfAny('.', ':') > 0 && text.All(c => char.IsAsciiHexDigit(c) || c is '.' or ':');
+    private static readonly Expression<Func<Player, Row>> AsRow =
+        p => new Row(p.Id, p.DisplayName, p.FurColor, p.IsGuest, p.CreatedAt, p.LastSeen, p.Coins);
 
     private async Task<IReadOnlyList<PlayerLine>> LinesAsync(List<Row> rows, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -212,6 +161,13 @@ internal sealed class PlayerDirectory(
             .GroupBy(e => e.PlayerId)
             .Select(g => new { PlayerId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.PlayerId, g => g.Count, cancellationToken);
+        var friendships = await db.Friendships.AsNoTracking()
+            .Where(f => ids.Contains(f.FirstPlayerId) || ids.Contains(f.SecondPlayerId))
+            .Select(f => new { f.FirstPlayerId, f.SecondPlayerId, f.Status })
+            .ToListAsync(cancellationToken);
+        var friends = friendships
+            .SelectMany(f => new[] { (Of: f.FirstPlayerId, f.Status), (Of: f.SecondPlayerId, f.Status) })
+            .ToLookup(f => f.Of, f => f.Status);
         return
         [
             .. rows.Select(r =>
@@ -221,7 +177,13 @@ internal sealed class PlayerDirectory(
                 return new PlayerLine(
                     r.Id, r.DisplayName, r.FurColor, r.IsGuest, r.CreatedAt, r.LastSeen, [.. logins[r.Id].OrderBy(l => l.Provider)],
                     last?.Address, last?.IsLocal ?? false, standing.Ban is not null, standing.Mute is not null,
-                    warnings.GetValueOrDefault(r.Id));
+                    warnings.GetValueOrDefault(r.Id))
+                {
+                    Coins = r.Coins,
+                    OneVisit = PlayerQueries.CameOnce(r.CreatedAt, r.LastSeen),
+                    Friends = friends[r.Id].Count(s => s == FriendshipStatus.Accepted),
+                    Requests = friends[r.Id].Count(s => s != FriendshipStatus.Accepted),
+                };
             }),
         ];
     }
@@ -330,7 +292,7 @@ internal sealed class PlayerDirectory(
         report.Id, other, report.Reason, report.Note, report.WorldId, report.Room, report.FiledAt, report.Decision);
 
     private sealed record Row(
-        Guid Id, string DisplayName, FurColor FurColor, bool IsGuest, DateTimeOffset CreatedAt, DateTimeOffset? LastSeen);
+        Guid Id, string DisplayName, FurColor FurColor, bool IsGuest, DateTimeOffset CreatedAt, DateTimeOffset? LastSeen, int Coins);
 
     private sealed record ReportRow(
         Guid Id, Guid ReporterId, Guid ReportedId, string ReportedName, ReportReason Reason, string? Note, string WorldId, string Room,
