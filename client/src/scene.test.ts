@@ -1508,11 +1508,48 @@ describe("RoomScene turned", () => {
     expect([x, z]).toEqual([expect.closeTo(-1), expect.closeTo(0)]);
   });
 
+  it("stands no nearer or further off as a room is turned", () => {
+    const { view, camera, settle } = showing();
+    const radius = () => (camera() as unknown as { radius: number }).radius;
+    const usual = radius();
+
+    view.turnBy(-Math.PI / 2 / 0.006, 0);
+    settle();
+
+    expect(radius()).toBe(usual);
+  });
+
+  it("draws the whole of a lane house and of the open world's rooms once turned", () => {
+    setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    const chunk = (roomId: string, x: number) => ({ roomId, name: roomId, x, z: 0, width: 20, depth: 12, pond: null, doors: [], props: [{ kind: "bench", x: 2, z: 2, radius: 0.8, facing: 0 }], look: null });
+    const { view, settle } = showing({
+      ...room, chunks: [{ ...chunk("town-square", 0), plots: [{ id: "a", x: 3, z: 3 }] }, chunk("plaza", 20)],
+      lane: [{ plot: "a", ownerId: "o", ownerName: "Cat", lit: false, version: 1,
+        look: { style: "house-cottage", walls: "honey", roof: "brick", door: "teal", trim: "cream", fence: "fence-picket", yard: [null, null, null, null, null] } }],
+    });
+    settle();
+    const meshes = () => (view as unknown as { scene: Scene }).scene.meshes.filter((mesh) => mesh.name === "house-a" || mesh.name === "decor");
+    const drawn = () => meshes().map((mesh) => mesh.subMeshes.reduce((sum, part) => sum + part.indexCount, 0));
+    const whole = () => meshes().map((mesh) => mesh.getTotalIndices());
+    const usual = drawn();
+
+    view.turnBy(-Math.PI / 0.006, 0);
+    settle();
+
+    expect(meshes().map((mesh) => mesh.name)).toContain("house-a");
+    expect(drawn()).toEqual(whole());
+    view.resetTurn();
+    settle();
+    expect(drawn()).toEqual(usual);
+    expect(usual.every((count, i) => count < (whole()[i] ?? 0))).toBe(true);
+  });
+
   it("leaves out the wall on the camera side of a room, and puts it back", () => {
     const wall = (z: number) => ({ shape: "box" as const, width: 2, height: 2, depth: 0.3, at: [0, 1, z] as [number, number, number], colour: "#c98f5a" });
     setLooks({ rooms: [{ id: "walled", look: { sky: "#222222", floorColour: "#888888", wallColour: "#999999", backdrop: { parts: [wall(6.2)] } } }], variants: [] });
     const { view, settle } = showing({ ...room, roomId: "walled" });
-    const drawn = () => (view as unknown as { scene: Scene }).scene.meshes.find((mesh) => mesh.name === "backdrop")?.getTotalIndices() ?? 0;
+    const drawn = () => (view as unknown as { scene: Scene }).scene.meshes.find((mesh) => mesh.name === "backdrop")
+      ?.subMeshes.reduce((sum, part) => sum + part.indexCount, 0) ?? 0;
     const usual = drawn();
 
     view.turnBy(-Math.PI / 0.006, 0);

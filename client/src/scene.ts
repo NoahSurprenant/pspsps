@@ -30,7 +30,9 @@ import { wildlife } from "./wildlife";
 import { pondLife } from "./pondLife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
-import { CameraTurn, followWeight, hiddenSides, turnedSize, turnedStep } from "./cameraTurn";
+import { CameraTurn, followWeight, hiddenSides, turnedStep } from "./cameraTurn";
+import { showView } from "./drawnFaces";
+import { SeeThrough } from "./seeThrough";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sameDoor, sealedTo } from "./doors";
@@ -75,7 +77,7 @@ import { boardsOf, followBall, onFloor, slide, type Ball, type Boards } from "./
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, HouseLook, OutfitView, PetView, PlotView, PropView, Pose, RoomSnapshot, TerraceView, ThrowView } from "./types";
-import { facesShown, withoutUnseen, type Faces } from "./unseenFaces";
+import { withoutUnseen } from "./unseenFaces";
 import { walks } from "./floor";
 import { floorMesh, type FloorPoint } from "./floorShape";
 import { modelData } from "./meshes";
@@ -267,6 +269,8 @@ export class RoomScene {
   private readonly turn = new CameraTurn();
   // The usual tilt for the screen's shape, which a drag tips from.
   private usualPitch = cameraPitch;
+  // What stands before the cat on a turned view, in the room showing.
+  private seeThrough = new SeeThrough();
   // How much nearer than that it is for now (closeUp).
   private nearer = 1;
   /**
@@ -651,6 +655,7 @@ export class RoomScene {
     paintings.room(room.roomId);
     shapes.room(room.roomId);
     this.scene = new Scene(this.engine);
+    this.seeThrough = new SeeThrough();
     this.groundPatches = 0;
     this.doorLabels.length = 0;
     this.hatches.length = 0;
@@ -706,12 +711,13 @@ export class RoomScene {
       throw new Error("The room has no floor.");
     }
     let aspect = this.engine.getAspectRatio(camera);
-    // How far back the whole of what is to show needs the camera: a room alone as it lies across a turned screen.
-    const fitting = () => {
-      const view = world ? openView : turnedSize(room, this.turn.yaw);
-      return cameraRadius(aspect, view.width, view.depth);
+    const view = world ? openView : room;
+    let fitted = cameraRadius(aspect, view.width, view.depth);
+    // The angle alone changes as the camera is turned: how far back it stands stays as the player has it.
+    const angle = () => {
+      camera.alpha = -Math.PI / 2 + this.turn.yaw;
+      camera.beta = this.turn.pitch(this.usualPitch);
     };
-    let fitted = fitting();
     const aim = () => {
       const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
       if (world) {
@@ -733,10 +739,9 @@ export class RoomScene {
       const share = this.shareCovered();
       camera.viewport = new Viewport(0, share, 1, 1 - share);
       aspect = this.engine.getAspectRatio(camera);
-      fitted = fitting();
+      fitted = cameraRadius(aspect, view.width, view.depth);
       this.usualPitch = roomPitch(aspect);
-      camera.alpha = -Math.PI / 2 + this.turn.yaw;
-      camera.beta = this.turn.pitch(this.usualPitch);
+      angle();
       camera.radius = zoomRadius(fitted, (this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room)) * this.nearer);
       camera.target.setAll(0);
       aim();
@@ -809,10 +814,12 @@ export class RoomScene {
     // through it, unless it has just refused the cat (DoorWalks.doorTaken). A tap that would only walk, but lands a fingertip from a cat (<near>),
     // opens that cat's card instead: cats are small to hit.
     this.tap = (picks, outside, straight = false, near) => {
-      const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
+      let hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
       // The still furniture and its changing parts, and the targets: a walking tap on a target goes beside it, as on any prop.
       const decor: (AbstractMesh | undefined)[] = [...this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh), ...(this.gardens?.meshes ?? [])];
+      // What is seen through takes no tap: it goes on to what is seen behind it.
+      hits = hits.filter((pick) => !(pick.pickedPoint && decor.includes(pick.pickedMesh ?? undefined) && this.seeThrough.at(pick.pickedPoint) > 0.5));
       if (this.editing) {
         this.editTap(hits, floors, decor);
         return;
@@ -906,12 +913,12 @@ export class RoomScene {
       this.decorSeconds += seconds;
       this.decorLights?.step(seconds);
       if (this.turn.step(seconds)) {
-        fit();
+        angle();
         this.outdoorLight?.face(this.turn.yaw, camera.beta);
-      } else {
-        aim();
       }
+      aim();
       this.showFaces(world ? undefined : room);
+      this.seeToCat(camera);
       const weather = this.weatherShow?.step(seconds, Date.now(), camera.target, camera.radius);
       this.outdoorLight?.update(this.litHour(), weather);
       if (this.outdoorLight) this.weatherShow?.colourRain(this.outdoorLight.rain);
@@ -933,23 +940,25 @@ export class RoomScene {
   }
 
   /**
-   * Gives each still mesh the triangles the view as turned needs (unseenFaces.ts): in a room alone (<floor>), without the
-   * walls on the camera's side.
+   * Draws each mesh's triangles for the view as it is (drawnFaces.ts): in a room alone (<floor>), turned, without the walls
+   * on the camera's side.
    */
   private showFaces(floor: { width: number; depth: number } | undefined): void {
     const turned = this.turn.turned;
-    const hidden = turned && floor ? hiddenSides(this.turn.yaw) : [];
-    const view = turned ? `turned ${hidden.join()}` : "usual";
+    const hidden = turned && floor ? hiddenSides(this.turn.yaw) : 0;
     for (const mesh of this.scene.meshes) {
-      const drawn = mesh.metadata as { faces?: Faces; view?: string } | null;
-      if (!drawn?.faces || (drawn.view ?? "usual") === view) continue;
-      // Only what stands where it was built can be told to be a wall.
-      const sides = mesh.parent ? [] : hidden;
-      // The backdrop stands round the floor, its wall things just inside it; of the props' mesh only the back wall is past it.
-      const reach = mesh.name === "backdrop" ? backdropReach : 0;
-      (mesh as Mesh).setIndices(facesShown(drawn.faces, turned, sides, { width: 0, depth: 0, ...floor, reach }));
-      drawn.view = view;
+      const faces = (mesh.metadata as { faces?: unknown } | null)?.faces;
+      // Only what stands where it was built can be told to be a wall. The backdrop stands round the floor, its wall things
+      // just inside it; of the props' mesh only the back wall is past it.
+      if (faces) showView(mesh as Mesh, floor && !mesh.parent ? { ...floor, reach: mesh.name === "backdrop" ? backdropReach : 0 } : undefined, turned, hidden);
     }
+  }
+
+  /** Has what stands between the camera and the player's cat seen through, as far as the view is turned (seeThrough.ts). */
+  private seeToCat(camera: ArcRotateCamera): void {
+    const cat = this.playerId === undefined ? undefined : this.cats.get(this.playerId);
+    const strength = cat ? followWeight(this.turn.yaw, this.turn.tilt) : 0;
+    this.seeThrough.update(this.scene, camera.globalPosition, cat?.root.position ?? camera.target, strength);
   }
 
   /**

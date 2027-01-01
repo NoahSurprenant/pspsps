@@ -1,10 +1,12 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { Scene } from "@babylonjs/core/scene";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { solidOf, withoutBuried } from "./buriedFaces";
 import { meshOf, mergeParts, type Part } from "./props";
-import { facesShown, keptFaces, neverFacesTheCamera, withoutUnseen } from "./unseenFaces";
+import { showView } from "./drawnFaces";
+import { keptFaces, layFaces, neverFacesTheCamera, stretches, withoutUnseen, type Walled } from "./unseenFaces";
+import { sides } from "./cameraTurn";
 
 const box = (at: [number, number, number], size = 1, outlined = false): Part => ({ shape: "box", width: size, height: size, depth: size, at, colour: "#c98f5a", outlined });
 const facesOf = (shape: VertexData | undefined) => keptFaces(shape) ?? expect.fail("no faces");
@@ -17,10 +19,24 @@ describe("the faces the room's camera never sees", () => {
     for (const [x, y, z] of [[0, 1, 0], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0.7, 0, 0.7], [0, 0.7, 0.7]] as const) expect(neverFacesTheCamera(x, y, z), `${x} ${y} ${z}`).toBe(false);
   });
 
-  it("never reach the graphics card", () => {
-    const mesh = meshOf(new Scene(new NullEngine()), "decor", withoutUnseen(mergeParts([box([0, 0, 0], 1, true)])));
+  it("are sent to the graphics card once and left undrawn until the view turns, with nothing sent again", () => {
+    const mesh = meshOf(new Scene(new NullEngine()), "decor", withoutUnseen(mergeParts([box([0, 0, 0], 1, true)]))) ?? expect.fail("no mesh");
+    const drawn = () => mesh.subMeshes.reduce((sum, part) => sum + part.indexCount, 0) / 3;
+    const sent = vi.spyOn(mesh, "setIndices");
 
-    expect(mesh?.getTotalIndices()).toBe(16 * 3);
+    expect(drawn()).toBe(16);
+    showView(mesh, undefined, true, 0);
+    expect(drawn()).toBe(24);
+    showView(mesh, undefined, false, 0);
+    expect(drawn()).toBe(16);
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("are kept by a mesh that moves too, as a lane house is", () => {
+    const mesh = meshOf(new Scene(new NullEngine()), "house-a", withoutUnseen(mergeParts([box([0, 0, 0], 1, true)])), true) ?? expect.fail("no mesh");
+
+    showView(mesh, undefined, true, 0);
+    expect(mesh.subMeshes.map((part) => part.indexCount)).toEqual([24 * 3]);
   });
 
   it("are left out of a box, and the front of its ink with them, the shape given untouched", () => {
@@ -41,27 +57,35 @@ describe("the faces drawn of a turned room", () => {
   const shape = withoutUnseen(mergeParts([wall, middle, rug], undefined, false));
   // A thing whose ink reaches further from the wall than it does.
   const shelf = mergeParts([box([0, 0.5, 3.9], 0.2, true)]);
-  const count = (turned: boolean, sides: Parameters<typeof facesShown>[2]): number => facesShown(facesOf(shape), turned, sides, floor).length / 3;
+  const count = (of: VertexData | undefined, turned: boolean, hidden: number, on: Walled = floor): number =>
+    stretches(layFaces(facesOf(of), on).runs, turned, hidden).reduce((sum, [, many]) => sum + many / 3, 0);
 
   it("are the usual view's own on the usual view, and all of them once turned", () => {
-    expect(count(false, [])).toBe(triangles(shape));
-    expect(count(true, [])).toBe(36);
+    expect(count(shape, false, 0)).toBe(triangles(shape));
+    expect(count(shape, true, 0)).toBe(36);
+  });
+
+  it("are one stretch on the usual view, and in the order they came where there are no walls", () => {
+    const { indices, runs } = layFaces(facesOf(shape));
+
+    expect(stretches(runs, false, 0)).toHaveLength(1);
+    expect(indices.slice(0, triangles(shape) * 3)).toEqual(Array.from(shape?.indices ?? []));
   });
 
   it("take a wall's overhead rail with it, though it stands further out", () => {
     const rail = mergeParts([box([0, 3, 3.5], 0.2)]);
 
-    expect(facesShown(facesOf(rail), true, ["north"], floor)).toEqual([]);
-    expect(facesShown(facesOf(rail), true, ["north"], { ...floor, reach: 0 })).not.toEqual([]);
+    expect(count(rail, true, sides.north)).toBe(0);
+    expect(count(rail, true, sides.north, { ...floor, reach: 0 })).toBe(12);
   });
 
   it("take a thing and its ink together", () => {
-    expect(facesShown(facesOf(shelf), true, ["north"], floor)).toEqual([]);
+    expect(count(shelf, true, sides.north)).toBe(0);
   });
 
   it("leave out the wall on the camera's side, though not what lies flat there", () => {
-    expect(count(true, ["north"])).toBe(24);
-    expect(count(true, ["east", "west"])).toBe(36);
+    expect(count(shape, true, sides.north)).toBe(24);
+    expect(count(shape, true, sides.east + sides.west)).toBe(36);
   });
 });
 

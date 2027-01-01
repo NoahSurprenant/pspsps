@@ -73,6 +73,8 @@ export class OutdoorLight {
     const glows = [{ mesh: this.halos, spots: this.spots, pools: this.pools }, { mesh: this.houses, ...this.houseGlow }];
     for (const { mesh, spots, pools } of glows) {
       mesh?.updateVerticesData(VertexBuffer.PositionKind, addPools(haloShape(spots, pitch, yaw), pools).positions);
+      // Their box moves with them, or they are left out for where they were.
+      mesh?.refreshBoundingInfo();
     }
   }
 

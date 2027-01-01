@@ -65,20 +65,20 @@ export class CameraTurn {
   }
 }
 
-export type Side = "north" | "east" | "west";
+/** A room's sides with walls that can be in the way, as bits of one number. */
+export const sides = { north: 1, east: 2, west: 4 } as const;
 
 /** How far towards a side the camera must have gone before its wall is in the way: the cosine of the angle to it. */
 const inTheWay = 0.3;
 
 /**
- * The sides of a room whose walls stand between a camera turned <yaw> and the cat. Never the south one: the usual view
- * looks over it, so nothing there is in the way.
+ * The sides (bits of `sides`) whose walls stand between a camera turned <yaw> and the cat. Never the south one: the usual
+ * view looks over it, so nothing there is in the way.
  */
-export function hiddenSides(yaw: number): Side[] {
+export function hiddenSides(yaw: number): number {
   // From the cat to the camera, on the floor.
   const [x, z] = [Math.sin(yaw), -Math.cos(yaw)];
-  const towards: [Side, number][] = [["north", z], ["east", x], ["west", -x]];
-  return towards.filter(([, much]) => much > inTheWay).map(([side]) => side);
+  return (z > inTheWay ? sides.north : 0) + (x > inTheWay ? sides.east : 0) + (-x > inTheWay ? sides.west : 0);
 }
 
 const clean = (value: number): number => Math.round(value * 1e6) / 1e6 + 0;
@@ -87,12 +87,6 @@ const clean = (value: number): number => Math.round(value * 1e6) / 1e6 + 0;
 export function turnedStep(dx: number, dz: number, yaw: number): [number, number] {
   const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
   return [clean(dx * cos - dz * sin), clean(dx * sin + dz * cos)];
-}
-
-/** How much floor a room <width> by <depth> takes across and up the screen of a view turned <yaw>. */
-export function turnedSize({ width, depth }: { width: number; depth: number }, yaw: number): { width: number; depth: number } {
-  const [cos, sin] = [Math.abs(clean(Math.cos(yaw))), Math.abs(clean(Math.sin(yaw)))];
-  return { width: width * cos + depth * sin, depth: width * sin + depth * cos };
 }
 
 /** How far (0 to 1) a room's camera has left the usual view's framing for following the cat: all of it once well turned. */

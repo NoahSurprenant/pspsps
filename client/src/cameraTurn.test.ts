@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CameraTurn, followWeight, hiddenSides, highestPitch, lowestPitch, turnedSize, turnedStep } from "./cameraTurn";
+import { CameraTurn, followWeight, hiddenSides, highestPitch, lowestPitch, sides, turnedStep } from "./cameraTurn";
 
 const base = 0.95;
 const settle = (turn: CameraTurn): void => { for (let i = 0; i < 100; i++) turn.step(0.1); };
@@ -64,17 +64,15 @@ describe("turning the camera round the cat", () => {
 
 describe("the walls between the camera and the cat", () => {
   it("are none on the usual view, nor a little turned", () => {
-    expect(hiddenSides(0)).toEqual([]);
-    expect(hiddenSides(0.2)).toEqual([]);
-    expect(hiddenSides(-0.2)).toEqual([]);
+    expect([0, 0.2, -0.2].map(hiddenSides)).toEqual([0, 0, 0]);
   });
 
   it("are those on the camera's side: never the front one, which the usual view looks over", () => {
-    expect(hiddenSides(Math.PI / 2)).toEqual(["east"]);
-    expect(hiddenSides(-Math.PI / 2)).toEqual(["west"]);
-    expect(hiddenSides(Math.PI)).toEqual(["north"]);
-    expect(hiddenSides((3 * Math.PI) / 4)).toEqual(["north", "east"]);
-    expect(hiddenSides(2 * Math.PI)).toEqual([]);
+    expect(hiddenSides(Math.PI / 2)).toBe(sides.east);
+    expect(hiddenSides(-Math.PI / 2)).toBe(sides.west);
+    expect(hiddenSides(Math.PI)).toBe(sides.north);
+    expect(hiddenSides((3 * Math.PI) / 4)).toBe(sides.north + sides.east);
+    expect(hiddenSides(2 * Math.PI)).toBe(0);
   });
 });
 
@@ -89,14 +87,7 @@ describe("walking by key on a turned view", () => {
   });
 });
 
-describe("how far back a turned room's camera stands", () => {
-  it("is for the room as it lies across the screen", () => {
-    expect(turnedSize({ width: 20, depth: 10 }, 0)).toEqual({ width: 20, depth: 10 });
-    const side = turnedSize({ width: 20, depth: 10 }, Math.PI / 2);
-    expect(side.width).toBeCloseTo(10);
-    expect(side.depth).toBeCloseTo(20);
-  });
-
+describe("a room's camera leaving the usual framing", () => {
   it("eases from framing the usual view to following the cat", () => {
     expect(followWeight(0, 0)).toBe(0);
     expect(followWeight(0.1, 0)).toBeGreaterThan(0);

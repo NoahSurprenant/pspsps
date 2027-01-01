@@ -16,6 +16,7 @@ import { besideSpots } from "./approach";
 import { modelData } from "./meshes";
 import { solidOf, withoutBuried } from "./buriedFaces";
 import type { PropView } from "./types";
+import { drawStretches } from "./drawnFaces";
 import { keptFaces, withoutUnseen } from "./unseenFaces";
 import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
 
@@ -156,8 +157,8 @@ function scaled(part: Part, by: number): Part {
 /**
  * Builds <parts> into one mesh with one flat material, each part outlined in ink <edge> wide (unless it says otherwise).
  * A mesh that <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
- * Under winter's <snow>, what holds snow is white (mergeParts). In a room, whose camera never goes round, what it never sees may
- * be left out (<unseen>: unseenFaces.ts).
+ * Under winter's <snow>, what holds snow is white (mergeParts). In a room, what its usual view never sees may go undrawn until
+ * the camera is turned (<unseen> false: unseenFaces.ts); every triangle is drawn otherwise.
  */
 export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline, snow = false, unseen = true } = {}): Mesh | undefined {
   const shape = mergeParts(parts, edge, snow);
@@ -225,16 +226,21 @@ export function meshOf(scene: Scene, name: string, shape: VertexData | undefined
   }
   const mesh = new Mesh(name, scene);
   shape.applyToMesh(mesh);
+  // The triangles the usual view never sees go to the graphics card too, undrawn, for a turned camera (unseenFaces.ts).
+  const faces = keptFaces(shape);
+  if (faces && faces.unseen.length > 0) {
+    mesh.setIndices([...Array.from(faces.seen), ...Array.from(faces.unseen)]);
+    drawStretches(mesh, [[0, faces.seen.length]]);
+  }
+  if (faces) mesh.metadata = { faces };
   mesh.useVertexColors = true;
   const material = new StandardMaterial(name, scene);
   // Unlit: each vertex's colour as it is.
   material.disableLighting = true;
   material.emissiveColor = Color3.White();
   mesh.material = material;
-  // Built once and never moved: no need to recompute where it is each frame. Its other triangles are kept for a turned
-  // camera (unseenFaces.ts).
+  // Built once and never moved: no need to recompute where it is each frame.
   if (!moves) {
-    mesh.metadata = { faces: keptFaces(shape) };
     mesh.freezeWorldMatrix();
   }
   return mesh;

@@ -222,6 +222,13 @@ stand, a prop (the cat walks beside it), the floor. So a door just behind the pl
 A tap past the playable floor walks towards it as far as the room's edge. A ring briefly marks the destination.
 Holding WASD or the arrow keys walks in screen directions, including diagonally, through the same server movement as a tap.
 The camera starts closer on a portrait touch screen. Wheel and pinch zoom stay within the room's zoom limits.
+Holding the middle mouse button and dragging turns the camera round the player's cat (all the way) and tips it between
+almost overhead and fifteen degrees off the floor; a middle click without dragging puts the usual view back
+(`cameraTurn.ts`, `roomGestures.ts`). The angle stays from room to room; a reload starts on the usual view; phones have no
+such gesture. On a turned view the keys walk the way they look, a room on its own loses the walls on the camera's side
+(`unseenFaces.ts`, `drawnFaces.ts`), and whatever stands between the camera and the cat, or so near the camera that it
+would be inside it, is drawn see-through and takes no tap (`seeThrough.ts`: a hole cut pixel by pixel in the scenery's
+materials). None of that touches the usual view.
 At closer zoom the aim follows the player's cat within the bounds of the floor: across, up to the side walls; along,
 between the front edge just over the bars and the back wall's top at the screen's top.
 
@@ -770,8 +777,8 @@ its owner's ID. In their own front yard the player's collar has a paintbrush (`h
 
 The browser draws each house as a mesh of its own (`laneHouses.ts`; what it is made of in `houseStyles.ts`, `yardThings.ts` and
 `lanePlot.ts`), its lit panes as a second one that keeps out of the evening's grade: a change builds that one house again, one house a
-frame, the nearest first. Faces nobody can see are left out (`unseenFaces.ts`), and a test holds a house with a full yard to 6,500
-triangles. Each style has a doormat of its own, in its door's color (`doormats.ts`). It is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
+frame, the nearest first. Faces the usual view never sees are left undrawn until the camera is turned (`unseenFaces.ts`), and a test
+holds what the usual view draws of a house with a full yard to 6,500 triangles. Each style has a doormat of its own, in its door's color (`doormats.ts`). It is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
 come in holds; its mailbox opens the owner's card. A cat that comes out of a home stands in that home's front yard, or at the
 lane's start.
 
