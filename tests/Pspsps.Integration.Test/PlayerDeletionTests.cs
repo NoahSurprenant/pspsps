@@ -161,7 +161,7 @@ public sealed class PlayerDeletionTests
         await using var _ = hub;
         await hub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
         var (muted, _) = await Game.SignInGuestAsync();
-        using (var mute = await admin.PostAsJsonAsync($"/api/admin/players/{muted.Id}/moderate", new ModerateRequestView("mute", "Rude", "1h")))
+        using (var mute = await PostAsync(admin, $"/api/admin/players/{muted.Id}/moderate", new ModerateRequestView("mute", "Rude", "1h")))
         {
             mute.EnsureSuccessStatusCode();
         }
@@ -316,7 +316,7 @@ public sealed class PlayerDeletionTests
                VALUES ({Guid.NewGuid()}, {id}, 'Pip', 'Green', {now}, 50, 50, 50, 50, 0, false);
                INSERT INTO pet_supplies (player_id, item_id, count) VALUES ({id}, 'food.apple', 2)");
         using var admin = (await AdminAsync()).Client;
-        using var warned = await admin.PostAsJsonAsync($"/api/admin/players/{id}/moderate", new ModerateRequestView("warn", "Be nice", null));
+        using var warned = await PostAsync(admin, $"/api/admin/players/{id}/moderate", new ModerateRequestView("warn", "Be nice", null));
         warned.EnsureSuccessStatusCode();
     }
 
