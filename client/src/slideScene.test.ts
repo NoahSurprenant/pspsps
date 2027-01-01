@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { finishLine, segment, startSled } from "./slide";
-import { Course, groundLift, metresOf, metresPerUnit, segmentMetres, sledParts, slideLookFor, spotOf, startPad, summer, winter } from "./slideScene";
+import { Course, groundLift, metresOf, metresPerUnit, segmentMetres, sledParts, slideLookFor, spotOf, startPad, stripParts, summer, winter } from "./slideScene";
 import type { SledNow } from "./slideSession";
 
 function sledAt(s: number, x: number, finishTick = -1, seat = 0): SledNow {
@@ -76,5 +76,17 @@ describe("the look by season", () => {
 describe("the summer look", () => {
   it("is light track between red walls on green grass under a blue sky", () => {
     expect([summer.track, summer.wall, summer.ground, summer.sky]).toEqual(["#d6dde4", "#e45b4f", "#8fbf6a", "#a9dcf3"]);
+  });
+});
+
+describe("a speed strip", () => {
+  it("has arrows that point down the run: each one's strokes meet at its front", () => {
+    const strokes = stripParts(new Course(), { d: 4, u: 0 }, summer).filter((part) => part.colour === summer.speedMark);
+    expect(strokes).toHaveLength(6);
+    for (const stroke of strokes) {
+      const [x = 0] = stroke.at ?? [];
+      const yaw = stroke.turn?.[1] ?? 0;
+      expect(Math.abs(x + Math.sin(yaw) * 0.17), "front end").toBeLessThan(Math.abs(x - Math.sin(yaw) * 0.17));
+    }
   });
 });
