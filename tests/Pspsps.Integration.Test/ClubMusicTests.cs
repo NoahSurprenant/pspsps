@@ -116,6 +116,8 @@ public sealed class ClubMusicTests
             await tomHub.InvokeAsync("ClubLoop", "bass", "bass-a");
             await tomHears.Next(music => music.Bass == "bass-a");
 
+            // An admin only to have walked into the preview world: admins aren't muted.
+            Game.Admins.Remove(tom.Id);
             await adminHub.InvokeAsync<object>("Moderate", tom.Id, "mute", "Noise", "1h");
 
             var after = await tomHears.Next(music => music.Bass is null);
