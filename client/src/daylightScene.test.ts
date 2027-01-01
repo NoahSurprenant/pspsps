@@ -1,5 +1,5 @@
 import { Color4, NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { haloAlpha, OutdoorLight, ungraded } from "./daylightScene";
 
 describe("a lamp's halo", () => {
@@ -12,7 +12,17 @@ describe("a lamp's halo", () => {
   });
 });
 
+/** The canvas a halo is painted on, which Node lacks. */
+class NoCanvas {
+  getContext(): unknown {
+    return { getImageData: () => ({ data: new Uint8ClampedArray(64 * 64 * 4) }), putImageData: () => undefined };
+  }
+}
+
 describe("the halos of a turned camera", () => {
+  beforeEach(() => vi.stubGlobal("OffscreenCanvas", NoCanvas));
+  afterEach(() => vi.unstubAllGlobals());
+
   it("are boxed where they are now, so they are not left out for where they were", () => {
     const scene = new Scene(new NullEngine({ renderWidth: 64, renderHeight: 64, textureSize: 64, deterministicLockstep: false, lockstepMaxSteps: 4 }));
     // A bulb out to the east, whose halo stands nearer the camera: to the south at first, east once turned.
