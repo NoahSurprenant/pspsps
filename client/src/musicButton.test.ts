@@ -9,6 +9,7 @@ function fakeButton() {
     className: "", type: "", title: "",
     classList: { contains: () => false },
     replaceChildren: vi.fn(),
+    append: vi.fn(),
     setAttribute: (name: string, value: string) => void attributes.set(name, value),
     getAttribute: (name: string) => attributes.get(name),
     addEventListener: (_type: string, listener: () => void) => void pressed.push(listener),

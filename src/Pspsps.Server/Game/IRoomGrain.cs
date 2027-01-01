@@ -7,7 +7,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(10)] // JoinAt: a tab that comes back finds its cat where it stood.
+[Version(11)] // PutClubLoop: a cat at the DJ booth mixes for the room.
 public interface IRoomGrain : IGrainWithStringKey
 {
     /// <summary>

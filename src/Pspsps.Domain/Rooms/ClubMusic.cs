@@ -6,19 +6,35 @@ namespace Pspsps.Domain.Rooms;
 /// </summary>
 public sealed class ClubMusic
 {
+    private ClubMusic()
+    {
+        RoomKey = "";
+        Track = "";
+    }
+
+    public ClubMusic(string roomKey, string track, string? beat, string? bass, string? melody, Guid? changedBy)
+    {
+        RoomKey = roomKey;
+        (Track, Beat, Bass, Melody, ChangedBy) = (track, beat, bass, melody, changedBy);
+    }
+
     /// <summary>The room it plays in: its world and room ("tabby/night-club").</summary>
-    public required string RoomKey { get; init; }
+    public string RoomKey { get; private set; }
 
-    public required string Track { get; set; }
+    public string Track { get; private set; }
 
-    public string? Beat { get; set; }
+    public string? Beat { get; private set; }
 
-    public string? Bass { get; set; }
+    public string? Bass { get; private set; }
 
-    public string? Melody { get; set; }
+    public string? Melody { get; private set; }
 
-    public Guid? ChangedBy { get; set; }
+    public Guid? ChangedBy { get; private set; }
 
-    /// <summary>Whether a cat's loops play instead of the track.</summary>
-    public bool IsMix => Beat is not null || Bass is not null || Melody is not null;
+    /// <summary>Takes on what <paramref name="playing"/> plays.</summary>
+    public void Play(ClubMusic playing)
+    {
+        ArgumentNullException.ThrowIfNull(playing);
+        (Track, Beat, Bass, Melody, ChangedBy) = (playing.Track, playing.Beat, playing.Bass, playing.Melody, playing.ChangedBy);
+    }
 }

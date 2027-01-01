@@ -41,7 +41,7 @@ internal sealed partial class RoomGrain
         {
             await using var scope = scopes.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<IClubMusicService>().SaveAsync(
-                new ClubMusic { RoomKey = _key, Track = view.Track, Beat = view.Beat, Bass = view.Bass, Melody = view.Melody, ChangedBy = view.PlayerId },
+                new ClubMusic(_key, view.Track, view.Beat, view.Bass, view.Melody, view.PlayerId),
                 CancellationToken.None);
         }
         catch (Exception e)

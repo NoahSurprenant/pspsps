@@ -177,7 +177,7 @@ public sealed class DjBoothTests
     {
         var state = new RoomState(Club());
 
-        state.Restore(new ClubMusic { RoomKey = "tabby/club", Track = "funk", Beat = "beat-busy", Bass = "bass-gone", ChangedBy = Tom });
+        state.Restore(new ClubMusic("tabby/club", "funk", "beat-busy", "bass-gone", null, Tom));
 
         Assert.Multiple(() =>
         {

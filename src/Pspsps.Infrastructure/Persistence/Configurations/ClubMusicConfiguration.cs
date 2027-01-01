@@ -15,6 +15,5 @@ internal sealed class ClubMusicConfiguration : IEntityTypeConfiguration<ClubMusi
         builder.Property(m => m.Beat).HasMaxLength(32);
         builder.Property(m => m.Bass).HasMaxLength(32);
         builder.Property(m => m.Melody).HasMaxLength(32);
-        builder.Ignore(m => m.IsMix);
     }
 }

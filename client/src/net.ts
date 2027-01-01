@@ -352,13 +352,15 @@ export class GameConnection {
 
   /** Calls a hub method, traced when telemetry is on. */
   private call<T = void>(method: string, ...args: unknown[]): Promise<T> {
-    return hubTracer.invoke(method, async () => {
-      const answer = await this.hub.invoke<T>(method, ...args);
-      // A room with music says where it is as it answers: noted now, before the room is drawn.
-      const music = (answer as { music?: ClubMusicView | null } | undefined)?.music;
-      if (music) stamped(music);
-      return answer;
-    });
+    return hubTracer.invoke(method, () => this.hub.invoke<T>(method, ...args));
+  }
+
+  // A call a room answers. One with music says where it is in it: noted now, before the room is drawn.
+  private async arrive(method: string, ...args: unknown[]): Promise<RoomSnapshot> {
+    const room = await this.call<RoomSnapshot>(method, ...args);
+    const music = (room as RoomSnapshot | undefined)?.music;
+    if (music) stamped(music);
+    return room;
   }
 
   /** What the server knows this tab by, once it has entered a world. */
@@ -388,7 +390,7 @@ export class GameConnection {
    * Into a world the player picked: this tab is the one they play in now, and any other of theirs stops.
    */
   async enterWorld(worldId: string): Promise<RoomSnapshot> {
-    return this.entered(await this.call<RoomSnapshot>("EnterWorld", worldId));
+    return this.entered(await this.arrive("EnterWorld", worldId));
   }
 
   /**
@@ -397,7 +399,7 @@ export class GameConnection {
    */
   async returnToWorld(worldId: string): Promise<RoomSnapshot> {
     try {
-      return this.entered(await this.call<RoomSnapshot>("ReturnToWorld", worldId, this.tab ?? null));
+      return this.entered(await this.arrive("ReturnToWorld", worldId, this.tab ?? null));
     } catch (error) {
       // A server from before it, during an update: as that server has a tab come back.
       if (isUnknown(error)) return this.enterWorld(worldId);
@@ -412,8 +414,7 @@ export class GameConnection {
   async returnTo(place: Place): Promise<RoomSnapshot> {
     const { worldId, roomId, home, spot } = place;
     try {
-      return this.entered(await this.call<RoomSnapshot>(
-        "ReturnToPlace", worldId, this.tab ?? place.tab ?? null, roomId, home ?? null, spot?.x ?? null, spot?.z ?? null,
+      return this.entered(await this.arrive("ReturnToPlace", worldId, this.tab ?? place.tab ?? null, roomId, home ?? null, spot?.x ?? null, spot?.z ?? null,
       ));
     } catch (error) {
       // A server from before it, during an update: through the world's first room, as that server has a tab come back.
@@ -431,12 +432,12 @@ export class GameConnection {
   }
 
   goToRoom(roomId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoToRoom", roomId);
+    return this.arrive("GoToRoom", roomId);
   }
 
   /** Goes through a door the cat stands on, into the room it leads to. */
   goThroughDoor(doorId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoThroughDoor", doorId);
+    return this.arrive("GoThroughDoor", doorId);
   }
 
   move(x: number, z: number): Promise<void> {
@@ -822,17 +823,17 @@ export class GameConnection {
 
   /** Goes to the friend's room, in whichever world it is. */
   goToFriend(playerId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoToFriend", playerId);
+    return this.arrive("GoToFriend", playerId);
   }
 
   /** Goes into the player's own home. */
   goHome(): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoHome");
+    return this.arrive("GoHome");
   }
 
   /** Goes into another player's home, if they let this player in. */
   visitHome(ownerId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("VisitHome", ownerId);
+    return this.arrive("VisitHome", ownerId);
   }
 
   /** The homes the player may go into, with <name> in their owners' names: a page of them, from <from> on. */
@@ -842,7 +843,7 @@ export class GameConnection {
 
   /** Goes to the player's own front yard on Cat Homes Lane, or to its start while their house isn't on it. */
   goToMyYard(): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoToMyYard");
+    return this.arrive("GoToMyYard");
   }
 
   /** What the outside of the player's house can be made of, and how it looks. */

@@ -29,8 +29,7 @@ internal sealed class ClubMusicService(IApplicationDbContext db) : IClubMusicSer
         }
         else
         {
-            (kept.Track, kept.Beat, kept.Bass, kept.Melody, kept.ChangedBy) =
-                (playing.Track, playing.Beat, playing.Bass, playing.Melody, playing.ChangedBy);
+            kept.Play(playing);
         }
 
         await db.SaveChangesAsync(cancellationToken);

@@ -770,6 +770,32 @@ grain IRoomGrain 10: Task ThrowAt(Guid playerId, Double x, Double z)
 grain IRoomGrain 10: Task GiveTour(Guid playerId)
 grain IRoomGrain 10: Task<RoomSnapshot> JoinAt(PlayerCard player, String session, String throughDoor, Double x, Double z)
 
+grain IRoomGrain 11: Task Cast(Guid playerId)
+grain IRoomGrain 11: Task Dress(OutfitView outfit)
+grain IRoomGrain 11: Task Emote(Guid playerId, String emote)
+grain IRoomGrain 11: Task Furnish(HomeView home)
+grain IRoomGrain 11: Task Leave(Guid playerId, String session)
+grain IRoomGrain 11: Task Move(Guid playerId, Double x, Double z)
+grain IRoomGrain 11: Task Rename(Guid playerId, String displayName)
+grain IRoomGrain 11: Task Say(Guid playerId, String text)
+grain IRoomGrain 11: Task SendOut(IReadOnlyList<Guid> playerIds, String message)
+grain IRoomGrain 11: Task<Boolean> Has(Guid playerId, String session)
+grain IRoomGrain 11: Task<DoorTarget> LeaveThrough(Guid playerId, String session, String doorId)
+grain IRoomGrain 11: Task<IReadOnlyList<ChatView>> RecentChat()
+grain IRoomGrain 11: Task<IReadOnlyList<Guid>> CatsHere()
+grain IRoomGrain 11: Task<IReadOnlyList<String>> Renew(IReadOnlyList<PlayerSession> sessions)
+grain IRoomGrain 11: Task<ReelView> Reel(Guid playerId)
+grain IRoomGrain 11: Task<RoomSnapshot> Join(PlayerCard player, String session, String throughDoor)
+grain IRoomGrain 11: Task<String> WhereIs(Guid playerId, String session)
+grain IRoomGrain 11: Task<IReadOnlyList<ChatView>> RecentChatHeardBy(Guid playerId)
+grain IRoomGrain 11: Task<RoomSnapshot> GoToCat(PlayerCard player, String session, Guid friendId)
+grain IRoomGrain 11: Task PlayTrack(Guid playerId, String track)
+grain IRoomGrain 11: Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId)
+grain IRoomGrain 11: Task ThrowAt(Guid playerId, Double x, Double z)
+grain IRoomGrain 11: Task GiveTour(Guid playerId)
+grain IRoomGrain 11: Task<RoomSnapshot> JoinAt(PlayerCard player, String session, String throughDoor, Double x, Double z)
+grain IRoomGrain 11: Task PutClubLoop(Guid playerId, String row, String loopId)
+
 grain ICartRunGrain 2: [Obsolete] Task Start()
 grain ICartRunGrain 2: Task StartRun(Int32 run)
 grain ICartRunGrain 2: [Obsolete] Task<Int32> Finish(Int32 score)
@@ -816,6 +842,7 @@ grain ILaneGrain 2: Task Free(Guid ownerId)
 type ChunkView 14: IReadOnlyList<PlotSpotView> Plots
 type HomeView 5: Boolean? LightsOff
 type RoomSnapshot 25: IReadOnlyList<PlotView> Lane
+type RoomSnapshot 26: ClubMusicView Music
 type PlotSpotView 0: String Id
 type PlotSpotView 1: Double X
 type PlotSpotView 2: Double Z
@@ -832,3 +859,10 @@ type PlotView 2: String OwnerName
 type PlotView 3: HouseLookView Look
 type PlotView 4: Boolean Lit
 type PlotView 5: Int64 Version
+
+type ClubMusicView 0: Guid? PlayerId
+type ClubMusicView 1: String Track
+type ClubMusicView 2: String Beat
+type ClubMusicView 3: String Bass
+type ClubMusicView 4: String Melody
+type ClubMusicView 5: Double At
