@@ -518,7 +518,8 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
     const at = await ball();
     // (Within reach of a walk that ends 8.1 m east: 0.9 m.)
     if (Math.abs(at.z - pitch.z) > 0.6 || at.x > pitch.x + 8.9) break;
-    await walkTo(at.x - 2.6, pitch.z - 2);
+    // Far enough south that the tap back north passes over the cat: 2 m back, it still met the tip of its tail.
+    await walkTo(at.x - 2.6, pitch.z - 2.5);
     await walkTo(at.x - 2.6, pitch.z);
     if ((await told()) === goal) break;
     // East through the ball, to a spot past it or up to it, and never on the east goal: a tap on the goal (from 8.3 m
