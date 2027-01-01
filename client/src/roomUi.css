@@ -2179,6 +2179,22 @@ button.danger {
   font: var(--size-part) / 1 var(--lettering);
 }
 
+/* Waiting and biting are one shape: the button to reel in at the bite is where the one to reel in early was, so a hand
+   already resting there has only to press. */
+.fishing:is([data-state="waiting"], [data-state="bite"]) {
+  display: grid;
+  grid-template-columns: 11rem 6.5rem;
+}
+
+.fishing:is([data-state="waiting"], [data-state="bite"]) > :first-child {
+  text-align: center;
+}
+
+.dock > .fishing:is([data-state="waiting"], [data-state="bite"]) button {
+  width: 100%;
+  height: 2.75rem;
+}
+
 .toast {
   border-radius: var(--cut-sheet);
   background: var(--ink);
