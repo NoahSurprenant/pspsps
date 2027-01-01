@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mergeParts, packed } from "./props";
 
 describe("packed", () => {
-  const box = () => mergeParts([{ shape: "box", size: [1, 1, 1], at: [0, 0.5, 0], colour: "#ffffff" }]);
+  const box = () => mergeParts([{ shape: "box", width: 1, height: 1, depth: 1, at: [0, 0.5, 0], colour: "#ffffff" }]);
 
   it("puts a shape's numbers in typed arrays, the same numbers", () => {
     const plain = box();
