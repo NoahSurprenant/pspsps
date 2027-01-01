@@ -69,7 +69,7 @@ import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { besideSpots, wayToUse } from "./approach";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
-import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part, type PropDesign } from "./props";
+import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, packed, propAt, propParts, type Part, type PropDesign } from "./props";
 import { groundPatchHeight } from "./groundHeight";
 import { chairKind, isChairlift, liftDoorOf, ridePose, rideSeconds, seatHeight, swayOf } from "./chairlift";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
@@ -2578,7 +2578,7 @@ function inPieces(parts: readonly Part[], cut: boolean, walls: readonly Part[] =
 function buildKept(scene: Scene, name: string, parts: readonly Part[], snow = false): Mesh | undefined {
   // A shape missing a mesh that hasn't come is not kept: it is whole the next time it is drawn.
   if (parts.some((part) => part.shape === "model" && !modelData(part.model))) return buildParts(scene, name, parts, { snow, unseen: false });
-  const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => withoutUnseen(mergeParts(parts, undefined, snow)) ?? null);
+  const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => packed(withoutUnseen(mergeParts(parts, undefined, snow))) ?? null);
   return meshOf(scene, name, shape ?? undefined);
 }
 

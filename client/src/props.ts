@@ -162,7 +162,7 @@ function scaled(part: Part, by: number): Part {
  */
 export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline, snow = false, unseen = true } = {}): Mesh | undefined {
   const shape = mergeParts(parts, edge, snow);
-  return meshOf(scene, name, unseen ? shape : withoutUnseen(shape), moves);
+  return meshOf(scene, name, packed(unseen ? shape : withoutUnseen(shape)), moves);
 }
 
 /**
@@ -193,19 +193,25 @@ export function mergeParts(parts: readonly Part[], edge = outline, snow = false,
   }
   const [first, ...rest] = pieces;
   const merged = first?.merge(rest, true);
-  if (merged) pack(merged);
   // Where each corner's part stands, for the walls a turned camera leaves out (unseenFaces.ts).
   return merged && Object.assign(merged, { stands: standing(stands) });
 }
 
-/** A shape's numbers in typed arrays, half the memory or less of the plain ones: rooms hold millions, and keep them. */
-function pack(shape: VertexData): void {
+/**
+ * <shape>, its numbers put in typed arrays, half the memory or less of the plain ones: rooms hold millions, and keep them.
+ * For a shape that is drawn or kept; one that is measured (zFight.ts, drawnFights.ts) keeps the finer numbers.
+ */
+export function packed<T extends VertexData | undefined>(shape: T): T {
+  if (!shape) return shape;
   const { positions, normals, colors, uvs, indices } = shape;
+  const rest = shape as { unseen?: ArrayLike<number> };
+  if (rest.unseen) rest.unseen = Uint32Array.from(rest.unseen);
   if (positions) shape.positions = Float32Array.from(positions);
   if (normals) shape.normals = Float32Array.from(normals);
   if (colors) shape.colors = Float32Array.from(colors);
   if (uvs) shape.uvs = Float32Array.from(uvs);
   if (indices) shape.indices = Uint32Array.from(indices);
+  return shape;
 }
 
 interface Stand { x: number; top: number; z: number; corners: number }
