@@ -97,7 +97,7 @@ test("a phone's memory doesn't grow as the cat travels by the map", async ({ pag
   const cdp = await page.context().newCDPSession(page);
   const start = await roomShown(page);
   const far = await page.evaluate((here) => (window.pspsps?.room()?.snapshot.worldMap?.places ?? [])
-    .filter((place) => place.id !== "cat-homes" && place.roomId !== null && place.roomId !== here)
+    .filter((place) => place.id !== "cat-homes" && Boolean(place.roomId) && place.roomId !== here)
     .map((place) => place.roomId as string), start);
   const route = [...far.slice(0, 2), start as string];
   expect(route.length, "places to travel between").toBeGreaterThan(1);
