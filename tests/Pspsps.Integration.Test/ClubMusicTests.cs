@@ -63,7 +63,7 @@ public sealed class ClubMusicTests
         await hub.InvokeAsync<RoomSnapshot>("EnterWorld", "calico");
         await hub.InvokeAsync<RoomSnapshot>("GoToRoom", "night-club");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("ClubLoop", "beat", "beat-skip"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("ClubLoop", "beat", "beat-skip"));
 
         Assert.That(refused!.Message, Does.Contain("Step up to the DJ booth to mix."));
     }
@@ -79,8 +79,8 @@ public sealed class ClubMusicTests
         await AtTheBooth(felixHub, "sunny");
         await adminHub.InvokeAsync<object>("Moderate", felix.Id, "mute", "Noise", "1h");
 
-        var track = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("PlayTrack", "funk"));
-        var loop = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("ClubLoop", "beat", "beat-skip"));
+        var track = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("PlayTrack", "funk"));
+        var loop = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("ClubLoop", "beat", "beat-skip"));
 
         Assert.Multiple(() =>
         {
