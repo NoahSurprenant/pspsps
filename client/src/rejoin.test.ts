@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  askTwice, handIn, keepsGame, leaveNote, leavesNote, noteKey, noteLasts, patience, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place,
+  askTwice, diedWithin, handIn, keepNote, keepsGame, leaveNote, leavesNote, noteKey, noteLasts, patience, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place,
 } from "./rejoin";
 import type { ChunkView, HomeView } from "./types";
 
@@ -104,6 +104,43 @@ describe("the note a page leaves of where it was", () => {
 
     expect(() => leaveNote(refuses, place)).not.toThrow();
     expect(takeNote(refuses, true)).toBeUndefined();
+  });
+});
+
+describe("the note kept while a room shows", () => {
+  const kept = () => {
+    const items = new Map<string, string>();
+    return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), removeItem: (key: string) => void items.delete(key) };
+  };
+  const place = { worldId: "tabby", roomId: "beach" };
+
+  it("takes a page that died back to where it was", () => {
+    const store = kept();
+    keepNote(() => store, place, 1000);
+
+    expect(takeNote(() => store, true, 2000)).toEqual(place);
+  });
+
+  // Where it was may be what kills it: the worlds, then, rather than dying over and over.
+  it("gives up after the page has died there again and again", () => {
+    const store = kept();
+    const died = (at: number) => {
+      keepNote(() => store, place, at);
+      return takeNote(() => store, true, at + 100);
+    };
+
+    expect(died(1000)).toEqual(place);
+    expect(died(20_000)).toEqual(place);
+    expect(died(40_000)).toBeUndefined();
+    expect(died(40_000 + diedWithin)).toEqual(place);
+  });
+
+  it("does not count a page that said goodbye", () => {
+    const store = kept();
+    for (const at of [1000, 2000, 3000, 4000]) {
+      leaveNote(() => store, place, at);
+      expect(takeNote(() => store, true, at)).toEqual(place);
+    }
   });
 });
 

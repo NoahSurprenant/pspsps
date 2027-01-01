@@ -32,6 +32,7 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { CameraTurn, followWeight, hiddenSides, turnedStep } from "./cameraTurn";
 import { showView } from "./drawnFaces";
+import { isPhone } from "./phone";
 import { SeeThrough, standsTall } from "./seeThrough";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
@@ -2546,10 +2547,13 @@ function flat(scene: Scene, name: string, hex: string): StandardMaterial {
   return material;
 }
 
-// The rooms' paintings, by what they show (<key> and size): those of the room showing and the three shown before it.
-const paintings = new RecentRooms<ICanvas>(4);
-// The shapes of the rooms' props and backdrops, by the parts they are built of, kept the same way; null for none.
-const shapes = new RecentRooms<VertexData | null>(4);
+// On a phone little is kept, or the browser shuts the page down as the cat travels (phone.ts).
+const onPhone = isPhone();
+// The rooms' paintings, by what they show (<key> and size): those of the room showing and the three shown before it; on a
+// phone the room showing's alone, and one let go gives its pixels back at once.
+const paintings = new RecentRooms<ICanvas>(onPhone ? 1 : 4, (canvas) => { canvas.width = canvas.height = 0; });
+// The shapes of the rooms' props and backdrops, by the parts they are built of, kept the same way (two rooms' on a phone); null for none.
+const shapes = new RecentRooms<VertexData | null>(onPhone ? 2 : 4);
 
 /** How wide the open world's rooms are cut up to be drawn, in metres. */
 const pieceSize = 18;

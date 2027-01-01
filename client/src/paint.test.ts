@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   floorPixel, isGreen, largestTexture, paintCafeFloor, paintCafeWall, paintHomeFloor, paintHomeWall, paints, paintShopFloor, paintShopWall, paintStreet, paintTownSquareFloor, paintTownSquareWall, paintTurf,
-  seeded, shaded, textureSize, type Brush, type Floorplan,
+  seeded, shaded, textureCap, textureSize, type Brush, type Floorplan,
 } from "./paint";
 import { palette, topOf } from "./props";
 import { lookOf } from "./looks";
@@ -35,6 +35,14 @@ function recordingBrush(): { brush: Brush; calls: Call[]; colours: Set<string> }
 const hex = (colour: string) => [1, 3, 5].map((i) => Number.parseInt(colour.slice(i, i + 2), 16));
 /** The end-to-end tests' measure (e2e/tests/game.ts, pixelsNear): how far apart two colours are. */
 const distance = (a: string, b: string) => hex(a).reduce((sum, value, i) => sum + Math.abs(value - (hex(b)[i] ?? 0)), 0);
+
+describe("textureCap", () => {
+  // A 2048 pixel painting takes 16 MB, and its texture 21 MB more: a phone holds a dozen of them.
+  it("halves a painting's sides on a phone", () => {
+    expect(textureCap(true)).toBe(1024);
+    expect(textureCap(false)).toBe(2048);
+  });
+});
 
 describe("textureSize", () => {
   it("paints a metre the same number of pixels each way", () => {

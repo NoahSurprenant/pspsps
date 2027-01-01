@@ -155,6 +155,22 @@ describe("a page that doesn't ask for sharper pictures", () => {
   });
 });
 
+describe("a picture taken away", () => {
+  // A phone that waits for the browser to collect the canvas runs out first.
+  it("gives back the map's and a game's graphics context, and keeps the room's", async () => {
+    for (const [of, released] of [["map", 1], ["game", 1], ["room", 0], ["design", 0]] as const) {
+      const loseContext = vi.fn();
+      Object.assign(canvas, { getContext: () => ({ getExtension: () => ({ loseContext }) }) });
+      const { picture } = await drawn(of, "off", 1, 20);
+
+      picture.dispose();
+
+      expect(loseContext, of).toHaveBeenCalledTimes(released);
+    }
+    Reflect.deleteProperty(canvas, "getContext");
+  });
+});
+
 describe("a page that asks for pictures as sharp as the device keeps up with", () => {
   it("draws a room and the map at two on a phone of three, and a game at three", async () => {
     for (const [of, scale] of [["room", "2.00"], ["map", "2.00"], ["design", "2.00"], ["game", "3.00"]] as const) {

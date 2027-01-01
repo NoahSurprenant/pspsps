@@ -34,7 +34,7 @@ export function showView(mesh: Mesh, floor: Walled | undefined, turned: boolean,
   if (!drawn.runs) {
     const { indices, runs } = layFaces(drawn.faces, floor);
     // Sorted by wall, once, as the room is first drawn; without walls the order is the one they were sent in.
-    if (runs.some((run) => run.walls !== 0)) mesh.setIndices(indices);
+    if (runs.some((run) => run.walls !== 0)) mesh.setIndices(Uint32Array.from(indices));
     drawn.runs = runs;
     drawn.made = new Map();
   }

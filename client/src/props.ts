@@ -193,8 +193,19 @@ export function mergeParts(parts: readonly Part[], edge = outline, snow = false,
   }
   const [first, ...rest] = pieces;
   const merged = first?.merge(rest, true);
+  if (merged) pack(merged);
   // Where each corner's part stands, for the walls a turned camera leaves out (unseenFaces.ts).
   return merged && Object.assign(merged, { stands: standing(stands) });
+}
+
+/** A shape's numbers in typed arrays, half the memory or less of the plain ones: rooms hold millions, and keep them. */
+function pack(shape: VertexData): void {
+  const { positions, normals, colors, uvs, indices } = shape;
+  if (positions) shape.positions = Float32Array.from(positions);
+  if (normals) shape.normals = Float32Array.from(normals);
+  if (colors) shape.colors = Float32Array.from(colors);
+  if (uvs) shape.uvs = Float32Array.from(uvs);
+  if (indices) shape.indices = Uint32Array.from(indices);
 }
 
 interface Stand { x: number; top: number; z: number; corners: number }
@@ -229,7 +240,10 @@ export function meshOf(scene: Scene, name: string, shape: VertexData | undefined
   // The triangles the usual view never sees go to the graphics card too, undrawn, for a turned camera (unseenFaces.ts).
   const faces = keptFaces(shape);
   if (faces && faces.unseen.length > 0) {
-    mesh.setIndices([...Array.from(faces.seen), ...Array.from(faces.unseen)]);
+    const all = new Uint32Array(faces.seen.length + faces.unseen.length);
+    all.set(faces.seen);
+    all.set(faces.unseen, faces.seen.length);
+    mesh.setIndices(all);
     drawStretches(mesh, [[0, faces.seen.length]]);
   }
   if (faces) mesh.metadata = { faces };

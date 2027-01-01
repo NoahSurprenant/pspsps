@@ -6,6 +6,7 @@ import { DebugOverlay } from "./debugOverlay";
 import { setHitboxes } from "./debugFlags";
 import { DoorWalks, doorAt, holdsSnowGem } from "./doors";
 import { addressNote, linkUrl, loginUrl } from "./link";
+import { watchLostPicture } from "./lostPicture";
 import {
   GameConnection, NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest, signOut,
 } from "./net";
@@ -17,7 +18,7 @@ import { keepTrying, spread } from "./keepTrying";
 import { SoloGames, type SoloKind, type SoloPaid } from "./soloGames";
 import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
-import { askTwice, keepsGame, leaveNote, leavesNote, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place } from "./rejoin";
+import { askTwice, keepNote, keepsGame, leaveNote, leavesNote, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
@@ -125,6 +126,7 @@ async function makeStage(): Promise<RoomScene> {
     watchBabylonLog(Logger, appLog);
     watchWebGlContext(canvas, appLog);
   }
+  watchLostPicture(canvas);
   // Babylon makes the canvas a Tab stop (tabindex 1), again whenever the pointer moves over it; the room is played
   // with the pointer and the buttons, so it isn't a stop at all.
   drawAs(scale, readoutAsked(openedWith), () => frameRate);
@@ -2708,6 +2710,12 @@ window.addEventListener("pagehide", () => {
   const goingFor = goingBackSince === undefined ? undefined : performance.now() - goingBackSince;
   leaveNote(() => window.sessionStorage, leavesNote(leavingWorld || isBanned || isReplaced, goingFor) ? placeNow() ?? lastPlace : undefined);
 });
+
+// A page a phone shuts down for its memory leaves no word: it is kept every few seconds while a room shows (rejoin.ts).
+window.setInterval(() => {
+  const place = document.hidden || leavingWorld || isBanned || isReplaced ? undefined : placeNow();
+  if (place) keepNote(() => window.sessionStorage, place);
+}, 5000);
 
 void reach(start);
 

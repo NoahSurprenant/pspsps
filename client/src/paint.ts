@@ -1,6 +1,7 @@
 // The rooms' painted surfaces (floors and back walls), drawn in code onto a canvas in the game's flat, illustrated style:
 // flat colours, the dark ink for edges. Nothing to download: each is painted on the way into its room.
 import { ink, palette } from "./props";
+import { isPhone } from "./phone";
 import type { DoorView, PondView, PropView } from "./types";
 
 /** What a painter needs to know of the room: its size, and where its pond and doors are. */
@@ -18,8 +19,11 @@ export type Brush = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 /** How many pixels a metre of floor is painted at, and a metre of wall (seen closer, and with writing on it). */
 export const floorPixelsPerMetre = 64;
 export const wallPixelsPerMetre = 80;
-/** The most pixels a painted surface is across, whatever the room's size. */
-export const largestTexture = 2048;
+/** The most pixels a painted surface is across: half as many on a phone, which would be shut down for the memory (phone.ts). */
+export const textureCap = (phone: boolean): number => (phone ? 1024 : 2048);
+
+/** The most pixels a painted surface is across, on this device, whatever the room's size. */
+export const largestTexture = textureCap(isPhone());
 
 /** How many pixels to paint a surface <width> by <height> metres at: a metre the same everywhere on it. */
 export function textureSize(width: number, height: number, perMetre: number): { width: number; height: number; scale: number } {

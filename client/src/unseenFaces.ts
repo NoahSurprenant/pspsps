@@ -45,7 +45,7 @@ export function withoutUnseen<T extends VertexData | undefined>(shape: T): T {
   // shape it was made for, so a copy of every field would hand over the triangles of the one copied.
   const { normals, uvs, colors } = shape;
   const { stands } = shape as { stands?: ArrayLike<number> };
-  return Object.assign(new VertexData(), { positions, normals, uvs, colors, indices: kept, unseen: rest, stands }) as unknown as T;
+  return Object.assign(new VertexData(), { positions, normals, uvs, colors, indices: Uint32Array.from(kept), unseen: Uint32Array.from(rest), stands }) as unknown as T;
 }
 
 /**

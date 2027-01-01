@@ -57,15 +57,41 @@ export function leaveNote(tab: NoteStore, place: Place | undefined, now = Date.n
   }
 }
 
+// A page the browser shuts down (a phone out of memory) says nothing as it goes: so the note is also kept while the room
+// shows, marked, and a page that finds it marked knows the last one died.
+export const diedKey = "pspsps.back.died";
+
+/** A page that dies this often, within `diedWithin` milliseconds, is not taken back again: where it was may be what kills it. */
+const mostDeaths = 2;
+export const diedWithin = 180_000;
+
+/** Keeps the note of where the tab is while it is there, for a page that dies without leaving one. */
+export function keepNote(tab: NoteStore, place: Place, now = Date.now()): void {
+  try {
+    tab().setItem(noteKey, JSON.stringify({ at: now, place, kept: true }));
+  } catch {
+    // Storage refused: the next page starts at the worlds.
+  }
+}
+
+/** Counts one more death at <now>; whether there have now been too many lately to go back again. */
+function diedTooOften(tab: NoteStore, now: number): boolean {
+  const before = JSON.parse(tab().getItem(diedKey) ?? "[]") as unknown;
+  const times = [...(Array.isArray(before) ? before : []).filter((at): at is number => typeof at === "number" && now - at < diedWithin), now];
+  tab().setItem(diedKey, JSON.stringify(times));
+  return times.length > mostDeaths;
+}
+
 /** The note the page before this one left, once: only for a page loaded anew (<reloaded>), and only while it is fresh. */
 export function takeNote(tab: NoteStore, reloaded: boolean, now = Date.now()): Place | undefined {
   try {
     const written = tab().getItem(noteKey);
     tab().removeItem(noteKey);
     if (written === null || !reloaded) return undefined;
-    const note = JSON.parse(written) as { at?: unknown; place?: unknown } | null;
+    const note = JSON.parse(written) as { at?: unknown; place?: unknown; kept?: unknown } | null;
     const fresh = typeof note?.at === "number" && now - note.at >= 0 && now - note.at <= noteLasts;
-    return fresh ? readPlace(note.place) : undefined;
+    if (!fresh || (note.kept === true && diedTooOften(tab, now))) return undefined;
+    return readPlace(note.place);
   } catch {
     return undefined;
   }

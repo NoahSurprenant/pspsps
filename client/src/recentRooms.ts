@@ -10,7 +10,8 @@ export class RecentRooms<T> {
   private readonly used = new Map<string, Set<string>>();
   private showing: Set<string> | undefined;
 
-  constructor(private readonly rooms: number) {}
+  /** <drop> is told of each thing as it is let go, to free what it holds at once. */
+  constructor(private readonly rooms: number, private readonly drop: (thing: T) => void = () => undefined) {}
 
   /**
    * Room <roomId> starts showing, afresh: what no recent room's latest showing used is let go. What this room's showing
@@ -26,9 +27,10 @@ export class RecentRooms<T> {
       this.used.delete(oldest);
     }
     const recent = new Set([...this.used.values(), before ?? []].flatMap((keys) => [...keys]));
-    for (const key of [...this.kept.keys()]) {
+    for (const [key, thing] of [...this.kept]) {
       if (!recent.has(key)) {
         this.kept.delete(key);
+        this.drop(thing);
       }
     }
   }
