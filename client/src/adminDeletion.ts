@@ -152,7 +152,7 @@ export function losingText(plan: DeletionPlan): string {
 
 /** The extra step for cats who signed in or own things. */
 export function carefulText(careful: number): string {
-  const who = careful === 1 ? "1 of them signed in, owns things or has a history" : `${careful} of them signed in, own things or have a history`;
+  const who = careful === 1 ? "1 of them signed in, owns things, has friends or has a history" : `${careful} of them signed in, own things, have friends or have a history`;
   return `Careful: ${who}. Type ${careful} to delete ${careful === 1 ? "it" : "them"} too.`;
 }
 
