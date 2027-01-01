@@ -1432,6 +1432,102 @@ test("a lost connection is said in ink that reads on the DJ booth and its mixer,
   }
 });
 
+// The Night Club's music, as two players hear it: what one picks and mixes at the booth reaches the other on the same
+// bar, stays when the room empties and the page is loaded anew, starts again at a first key, and stays off once turned off.
+test("two cats in the Night Club hear the same music, which stays, and can be turned off", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const first = await newPlayer(browser);
+  const second = await newPlayer(browser);
+  const dj = first.page;
+  const guest = second.page;
+  const music = (page: Page) => page.evaluate(() => window.pspsps!.music());
+  const playing = (page: Page) => expect.poll(async () => (await music(page)).playing, { timeout: 30_000 }).toBe(true);
+  const rows = (page: Page, wanted: { beat: string | null; bass: string | null; melody: string | null }) =>
+    expect.poll(async () => (await music(page)).rows, { timeout: 20_000 }).toEqual(wanted);
+  const byKeys = async (page: Page, name: string | RegExp) => {
+    await page.getByRole("button", { name }).focus();
+    await page.keyboard.press("Enter");
+  };
+  const into = async (page: Page, room: string) => {
+    await byKeys(page, new RegExp(`^(Through the door|Follow the path|Take the stairs) to ${room}$`));
+    await expectRoom(page, room, 30_000);
+  };
+  const openBooth = async () => {
+    await byKeys(dj, "Play at the DJ booth");
+    const booth = dj.getByRole("dialog", { name: "DJ booth" });
+    await expect(booth).toBeVisible({ timeout: 30_000 });
+    return booth;
+  };
+  try {
+    for (const page of [dj, guest]) {
+      await enterWorld(page, "Siamese", 30_000);
+      await into(page, "Night Club");
+      await playing(page);
+      // Sound really comes out of it.
+      await expect.poll(async () => (await music(page)).level, { timeout: 20_000 }).toBeGreaterThan(0.001);
+    }
+
+    await (await openBooth()).getByRole("button", { name: "Techno" }).click();
+    for (const page of [dj, guest]) {
+      await expect.poll(async () => (await music(page)).rows.beat, { timeout: 20_000 }).toBe("beat-busy");
+    }
+    // The same place in the music for both, as near as two pages can be asked at once.
+    const places = await Promise.all([dj, guest].map((page) => page.evaluate(() => ({ at: window.pspsps!.music().seconds, wall: Date.now() / 1000 }))));
+    const [a, b] = places.map(({ at, wall }) => (((at - wall) % 64) + 64) % 64);
+    const apart = Math.abs(a! - b!);
+    expect(Math.min(apart, 64 - apart)).toBeLessThan(0.75);
+
+    await (await openBooth()).getByRole("button", { name: "Mix a song" }).click();
+    const mixer = dj.getByRole("dialog", { name: "DJ mixer" });
+    await mixer.getByRole("button", { name: "Bass: High" }).click();
+    await mixer.getByRole("button", { name: "Melody: Soft" }).click();
+    const mixed = { beat: null, bass: "bass-e", melody: "melody-triangle" };
+    await rows(guest, mixed);
+    await rows(dj, mixed);
+    for (const [width, height] of [[390, 844], [320, 568], [844, 390]] as const) {
+      await dj.setViewportSize({ width, height });
+      await gameFits(dj);
+      await dj.screenshot({ path: `screenshots/club-music-mixer-${width}.png` });
+    }
+    await mixer.getByRole("button", { name: "Close" }).click();
+
+    // Both leave; the mix is there when they come back.
+    await into(dj, "Town Square");
+    await into(guest, "Town Square");
+    expect((await music(dj)).playing).toBe(false);
+    await into(dj, "Night Club");
+    await rows(dj, mixed);
+
+    // Loaded anew, the page is back in the club and waits for a key before it makes a sound.
+    await dj.reload();
+    await expectRoom(dj, "Night Club", 45_000);
+    expect((await music(dj)).playing).toBe(false);
+    await dj.keyboard.press("Shift");
+    await rows(dj, mixed);
+
+    for (const width of [390, 320]) {
+      await dj.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      await dj.screenshot({ path: `screenshots/club-music-bar-${width}.png` });
+      const booth = await openBooth();
+      await dj.screenshot({ path: `screenshots/club-music-booth-${width}.png` });
+      await booth.getByRole("button", { name: "Close" }).click();
+    }
+
+    await dj.getByRole("button", { name: "Music on" }).click();
+    await expect.poll(async () => (await music(dj)).playing).toBe(false);
+    await dj.reload();
+    await expectRoom(dj, "Night Club", 45_000);
+    await dj.keyboard.press("Shift");
+    await expect(dj.getByRole("button", { name: "Music off" })).toHaveAttribute("aria-pressed", "false");
+    expect((await music(dj)).playing).toBe(false);
+    await dj.screenshot({ path: "screenshots/club-music-off.png" });
+    expect([...first.errors, ...second.errors]).toEqual([]);
+  } finally {
+    await first.close();
+    await second.close();
+  }
+});
+
 // The binoculars at Sunny Cove open a view of the sea over the whole screen, which closes again. It reads the world the
 // first test published.
 test("the binoculars at Sunny Cove open a view of the sea, which closes", async ({ page }) => {

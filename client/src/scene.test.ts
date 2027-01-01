@@ -784,9 +784,9 @@ describe("RoomScene", () => {
     expect(camera?.viewport.height).toBe(1);
   });
 
-  // The player's own mixer at the booth lights the floor for them alone, harder the more rows play, over whatever the
-  // room's track is; closing it (no rows) brings back the room's, a track put on meanwhile included.
-  it("lights the dance floor to the player's mix while they mix, and to the room's track after", () => {
+  // Loops mixed at the booth light the floor for everyone, harder the more rows play, over whatever the room's track is;
+  // with no rows mixed it is the track's again. A muted cat's mix isn't lit.
+  it("lights the dance floor to the room's mix, and to its track without one", () => {
     const tile = (x: number) => ({
       shape: "box" as const, width: 1.45, height: 0.02, depth: 1.65, at: [x, 0.012, 0] as [number, number, number], colour: "#ff3fd0",
       outlined: false, cycle: ["#ff3fd0", "#3fd0ff", "#ff2a2a"],
@@ -799,15 +799,17 @@ describe("RoomScene", () => {
       const frames = () => new Set(scene.meshes.filter((mesh) => mesh.name.startsWith("lights-")).map((mesh) => mesh.name)).size;
 
       expect(frames()).toBe(3);
-      view.mixLevel(1);
+      const mixed = { track: "disco", beat: "beat-skip", at: 0 };
+      view.playMusic(mixed);
       expect(frames()).toBe(8);
-      view.mixLevel(3);
+      view.playMusic({ ...mixed, bass: "bass-a", melody: "melody-pulse" });
       expect(frames()).toBe(4);
-      view.playTrack("funk");
-      expect(frames()).toBe(4);
+      view.playMusic({ track: "funk", at: 0 });
       expect(view.playing).toBe("funk");
-      view.mixLevel(0);
       expect(frames()).toBe(5);
+      view.musicFrom = (music) => ({ ...music, track: "disco", beat: null });
+      view.playMusic(mixed);
+      expect(frames()).toBe(3);
     } finally {
       setLooks(JSON.parse(seed) as LooksData);
     }

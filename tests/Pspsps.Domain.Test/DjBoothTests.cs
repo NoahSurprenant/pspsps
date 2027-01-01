@@ -124,6 +124,70 @@ public sealed class DjBoothTests
     }
 
     [Test]
+    public void LoopsMixedAtTheBooth_PlayInPlaceOfTheTrack_UntilEveryRowIsOff_OrATrackIsPutOn()
+    {
+        var state = WithCats(Club());
+        state.Move(Tom, new Position(-1, -0.25));
+
+        var on = state.PutLoop(Tom, "beat", "beat-skip", Now);
+        var again = state.PutLoop(Tom, "beat", "beat-skip", Now);
+        state.PutLoop(Tom, "bass", "bass-c", Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((on, again), Is.EqualTo((true, false)));
+            Assert.That((state.Beat, state.Bass, state.Melody), Is.EqualTo(("beat-skip", "bass-c", (string?)null)));
+            Assert.That(state.MusicChangedBy, Is.EqualTo(Tom));
+        });
+
+        // The track it was on ends the mix.
+        state.PlayTrack(Tom, DjTracks.Default, Now);
+
+        Assert.That((state.Beat, state.Bass, state.Melody), Is.EqualTo(((string?)null, (string?)null, (string?)null)));
+    }
+
+    [Test]
+    public void Mixing_NeedsTheBooth_AndALoopOfItsRow_AtAPaceThatCantBeHammered()
+    {
+        var state = WithCats(Club());
+        var far = Assert.Throws<DomainException>(() => state.PutLoop(Tom, "beat", "beat-skip", Now));
+        state.Move(Tom, new Position(-1, -0.25));
+        var wrong = Assert.Throws<DomainException>(() => state.PutLoop(Tom, "beat", "bass-a", Now));
+        var noRow = Assert.Throws<DomainException>(() => state.PutLoop(Tom, "drums", null, Now));
+        for (var press = 0; press < RoomState.LoopsPerWindow; press++)
+        {
+            state.PutLoop(Tom, "beat", press % 2 == 0 ? "beat-skip" : "beat-busy", Now);
+        }
+
+        var fast = Assert.Throws<DomainException>(() => state.PutLoop(Tom, "beat", "beat-steady", Now));
+        var later = state.PutLoop(Tom, "beat", "beat-steady", Now + RoomState.LoopWindow);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(far!.Message, Is.EqualTo("Step up to the DJ booth to mix."));
+            Assert.That(wrong!.Message, Is.EqualTo("That isn't a loop."));
+            Assert.That(noRow!.Message, Is.EqualTo("That isn't a loop."));
+            Assert.That(fast!.Message, Is.EqualTo("Easy on the pads: try again in a few seconds."));
+            Assert.That(later, Is.True);
+        });
+    }
+
+    [Test]
+    public void WhatTheRoomPlayedBefore_IsPlayedAgain_LeavingOutWhatIsntKnown()
+    {
+        var state = new RoomState(Club());
+
+        state.Restore(new ClubMusic { RoomKey = "tabby/club", Track = "funk", Beat = "beat-busy", Bass = "bass-gone", ChangedBy = Tom });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((state.Track, state.Beat, state.Bass), Is.EqualTo(("funk", "beat-busy", (string?)null)));
+            Assert.That(state.MusicChangedBy, Is.EqualTo(Tom));
+            Assert.That(DjLoops.Rows, Is.EquivalentTo(new[] { "beat", "bass", "melody" }));
+        });
+    }
+
+    [Test]
     public void InARoom_TheMushroomsInReach_AreTheRoomsPatchesBesideTheCat()
     {
         var patch = new Prop(PropKinds.FieldMushrooms, new Position(3, 1), 0.6);

@@ -1,5 +1,7 @@
 # The DJ mixer's loops
 
+The DJ booth's tracks (client/src/clubMusic.ts) are made of these too.
+
 Every loop here is from Freesound, by josefpres, released under
 [CC0 1.0 Universal (public domain)](https://creativecommons.org/publicdomain/zero/1.0/): free to use, change and share,
 with no attribution required (credited here anyway). All are 120 beats a minute and in the key of A minor, so they

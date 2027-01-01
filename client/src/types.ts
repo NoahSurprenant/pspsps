@@ -288,6 +288,8 @@ export interface RoomSnapshot {
   gardens?: GardenView[] | null;
   /** The plots of Cat Homes Lane, out in the open world; missing where there is no lane, or from an older server. */
   lane?: readonly PlotView[] | null;
+  /** What the room's DJ booth plays; missing in a room without one, or from an older server. */
+  music?: ClubMusicView | null;
   /** The weather over the world (weather.ts), indoors too; missing from an older server, or when it couldn't be read: clear skies. */
   weather?: WeatherView | null;
   /** The version of the published looks the room goes with (looks.ts, keepLooksFresh); none in a home or the preview, or from an older server. */
@@ -517,6 +519,20 @@ export interface ForageView {
   roomId: string;
   x: number;
   z: number;
+}
+
+/**
+ * What a DJ booth's room plays (Contracts.cs, ClubMusicView): its track, or the loops mixed over it, who last changed it,
+ * and where the music is (`at`, seconds). `origin` is set as it arrives (net.ts): the performance.now() when it was at 0.
+ */
+export interface ClubMusicView {
+  playerId?: string | null;
+  track: string;
+  beat?: string | null;
+  bass?: string | null;
+  melody?: string | null;
+  at: number;
+  origin?: number;
 }
 
 /** A cat at the DJ booth put on a track (one of djTracks.ts's) for the whole room. */

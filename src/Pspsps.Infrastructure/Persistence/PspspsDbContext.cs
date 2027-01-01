@@ -36,6 +36,8 @@ public sealed class PspspsDbContext(DbContextOptions<PspspsDbContext> options)
 
     public DbSet<Mute> Mutes => Set<Mute>();
 
+    public DbSet<ClubMusic> ClubMusic => Set<ClubMusic>();
+
     public DbSet<Report> Reports => Set<Report>();
 
     public DbSet<MushroomPick> MushroomPicks => Set<MushroomPick>();

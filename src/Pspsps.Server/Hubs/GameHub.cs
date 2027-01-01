@@ -846,7 +846,28 @@ public sealed partial class GameHub(
     }
 
     /// <summary>Puts on a track at the DJ booth of the room this tab's cat is in, for everyone there.</summary>
-    public Task PlayTrack(string track) => InRoom(room => room.PlayTrack(PlayerId, track));
+    public async Task PlayTrack(string track)
+    {
+        await EnsureMayDj();
+        await InRoom(room => room.PlayTrack(PlayerId, track));
+    }
+
+    /// <summary>
+    /// Puts <paramref name="loop"/> into a row ("beat", "bass" or "melody") of the mix the room hears from its DJ booth, or
+    /// takes the row off (null), for everyone there.
+    /// </summary>
+    public async Task ClubLoop(string row, string? loop)
+    {
+        await EnsureMayDj();
+        await InRoom(room => room.PutClubLoop(PlayerId, row, loop));
+    }
+
+    // A cat muted everywhere doesn't get to play everyone its music either.
+    private Task EnsureMayDj() => PlayersRule(async () =>
+    {
+        await standings.EnsureMayChatAsync(PlayerId, Context.ConnectionAborted);
+        return true;
+    });
 
     private const string SurfSpotIsAtTheCove = "The surf spot is at Sunny Cove.";
 

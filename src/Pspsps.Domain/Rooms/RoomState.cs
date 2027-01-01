@@ -23,6 +23,11 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     /// <summary>How long a room's track plays before another can be put on: the floor's lights never flicker between tracks.</summary>
     public static TimeSpan TrackCooldown { get; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>The most loops a cat puts on or off at the mixer within <see cref="LoopWindow"/>.</summary>
+    public const int LoopsPerWindow = 8;
+
+    public static TimeSpan LoopWindow { get; } = TimeSpan.FromSeconds(8);
+
     /// <summary>How far from the DJ booth's edge a cat can stand and still reach the decks.</summary>
     public const double BoothReach = 1.5;
 
@@ -51,10 +56,28 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     // When the track last changed, for the track cooldown.
     private DateTimeOffset? _trackChangedAt;
 
+    // When each cat last put loops on or off, the latest ones within LoopWindow: its pace at the mixer.
+    private readonly Dictionary<Guid, Queue<DateTimeOffset>> _loopChanges = [];
+
     public RoomDefinition Room { get; } = room;
 
     /// <summary>The track the room's DJ booth plays (one of <see cref="DjTracks.All"/>), for everyone here; null in a room without a booth.</summary>
     public string? Track { get; private set; } = room.Props.Any(p => p.Kind == PropKinds.ClubDjStage) ? DjTracks.Default : null;
+
+    /// <summary>
+    /// The loops cats mixed live, which play instead of the track: one a row at most (<see cref="DjLoops"/>); all null while
+    /// the track plays.
+    /// </summary>
+    public string? Beat { get; private set; }
+
+    public string? Bass { get; private set; }
+
+    public string? Melody { get; private set; }
+
+    /// <summary>Who last changed what plays; null until a cat does.</summary>
+    public Guid? MusicChangedBy { get; private set; }
+
+    private bool IsMix => Beat is not null || Bass is not null || Melody is not null;
 
     /// <summary>Whose home the room is, or null for a world's room. However full the home, its owner gets in.</summary>
     public Guid? Owner { get; } = owner;
@@ -361,25 +384,19 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
     /// <summary>
     /// The cat, standing at the DJ booth, puts on <paramref name="track"/> (one of <see cref="DjTracks.All"/>) for the
-    /// whole room: the dance floor's lights change with it. A new track at most once per <see cref="TrackCooldown"/>, from
-    /// any cat, so the floor can't be flickered. Returns the track now playing.
+    /// whole room: its music and the dance floor's lights change with it, in place of any loops mixed. A new track at most
+    /// once per <see cref="TrackCooldown"/>, from any cat, so the floor can't be flickered. Returns the track now playing.
     /// </summary>
     public string PlayTrack(Guid playerId, string track, DateTimeOffset now)
     {
-        var cat = Get(playerId);
-        var booth = Room.Props.FirstOrDefault(p => p.Kind == PropKinds.ClubDjStage)
-            ?? throw new DomainException("There's no DJ booth here.");
-        if (cat.Position.DistanceTo(booth.Spot) > booth.Radius + BoothReach)
-        {
-            throw new DomainException("Step up to the DJ booth to pick a track.");
-        }
-
+        EnsureAtTheBooth(playerId, "Step up to the DJ booth to pick a track.");
         if (!DjTracks.IsKnown(track))
         {
             throw new DomainException("That isn't a track.");
         }
 
-        if (track == Track)
+        // The same track again ends a mix left playing.
+        if (track == Track && !IsMix)
         {
             throw new DomainException($"{DjTracks.NameOf(track)} is playing already.");
         }
@@ -390,8 +407,88 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         }
 
         Track = track;
+        (Beat, Bass, Melody, MusicChangedBy) = (null, null, null, playerId);
         _trackChangedAt = now;
         return track;
+    }
+
+    /// <summary>
+    /// The cat, standing at the DJ booth, puts <paramref name="loop"/> into the mix's <paramref name="row"/> (null: takes
+    /// the row off), for the whole room. With every row off, the track plays again. At most <see cref="LoopsPerWindow"/>
+    /// changes within <see cref="LoopWindow"/>. False when the row has that already: nothing changed.
+    /// </summary>
+    public bool PutLoop(Guid playerId, string row, string? loop, DateTimeOffset now)
+    {
+        EnsureAtTheBooth(playerId, "Step up to the DJ booth to mix.");
+        if (!DjLoops.IsRow(row) || (loop is not null && !DjLoops.IsInRow(loop, row)))
+        {
+            throw new DomainException("That isn't a loop.");
+        }
+
+        var had = row switch { "beat" => Beat, "bass" => Bass, _ => Melody };
+        if (had == loop)
+        {
+            return false;
+        }
+
+        if (!_loopChanges.TryGetValue(playerId, out var changes))
+        {
+            _loopChanges[playerId] = changes = new Queue<DateTimeOffset>();
+        }
+
+        while (changes.Count > 0 && now - changes.Peek() >= LoopWindow)
+        {
+            changes.Dequeue();
+        }
+
+        if (changes.Count >= LoopsPerWindow)
+        {
+            throw new DomainException("Easy on the pads: try again in a few seconds.");
+        }
+
+        changes.Enqueue(now);
+        switch (row)
+        {
+            case "beat":
+                Beat = loop;
+                break;
+            case "bass":
+                Bass = loop;
+                break;
+            default:
+                Melody = loop;
+                break;
+        }
+
+        MusicChangedBy = playerId;
+        return true;
+    }
+
+    /// <summary>Plays what the room played before (<paramref name="kept"/>); what isn't known any more is left out.</summary>
+    public void Restore(ClubMusic kept)
+    {
+        ArgumentNullException.ThrowIfNull(kept);
+        if (Track is null)
+        {
+            return;
+        }
+
+        Track = DjTracks.IsKnown(kept.Track) ? kept.Track : Track;
+        Beat = DjLoops.IsInRow(kept.Beat, "beat") ? kept.Beat : null;
+        Bass = DjLoops.IsInRow(kept.Bass, "bass") ? kept.Bass : null;
+        Melody = DjLoops.IsInRow(kept.Melody, "melody") ? kept.Melody : null;
+        MusicChangedBy = kept.ChangedBy;
+    }
+
+    private void EnsureAtTheBooth(Guid playerId, string stepUp)
+    {
+        var cat = Get(playerId);
+        var booth = Room.Props.FirstOrDefault(p => p.Kind == PropKinds.ClubDjStage)
+            ?? throw new DomainException("There's no DJ booth here.");
+        if (cat.Position.DistanceTo(booth.Spot) > booth.Radius + BoothReach)
+        {
+            throw new DomainException(stepUp);
+        }
     }
 
     /// <summary>

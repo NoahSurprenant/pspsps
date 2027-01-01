@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230081641_HousesOnTheLane";
+    public override string LastMigrationId => "20270101123900_ClubMusicTable";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -542,6 +542,44 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_players_coins_not_negative", "coins >= 0");
                     });
+            });
+
+        modelBuilder.Entity("Pspsps.Domain.Rooms.ClubMusic", b =>
+            {
+                b.Property<string>("RoomKey")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("room_key");
+
+                b.Property<string>("Bass")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("bass");
+
+                b.Property<string>("Beat")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("beat");
+
+                b.Property<Guid?>("ChangedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("changed_by");
+
+                b.Property<string>("Melody")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("melody");
+
+                b.Property<string>("Track")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("track");
+
+                b.HasKey("RoomKey")
+                    .HasName("pk_club_music");
+
+                b.ToTable("club_music");
             });
 
         modelBuilder.Entity("Pspsps.Domain.Rooms.LookVariantEntry", b =>

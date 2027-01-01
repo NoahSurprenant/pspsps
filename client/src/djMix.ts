@@ -1,6 +1,7 @@
-// The DJ booth's mixer: a song recorded from loops, one at a time in each of three rows (a beat, a bass line, a
-// melody). Changes wait for the next bar, so everything stays in time. The server scores the song on its own clock
-// (DjMix.cs) from the rows playing, which this desk tells it of; the score shown here is the same rule, for the player.
+// The DJ booth's mixer: loops, one at a time in each of three rows (a beat, a bass line, a melody), which everyone in the
+// room hears (clubMusic.ts). Changes wait for the next bar, so everything stays in time. A song can be recorded of them: the
+// server scores it on its own clock (DjMix.cs) from the rows playing, which this desk tells it of; the score shown here is
+// the same rule, for the player.
 
 /** A bar at 120 beats a minute, four beats to the bar. Every loop is a whole number of bars. */
 export const barSeconds = 2;
@@ -59,12 +60,17 @@ const onTheBar = 1e-6;
 
 export class MixDesk {
   private readonly rows = new Map<MixRow, RowState>();
-  // Where the bars are counted from: the moment the first loop went on.
+  // Where the bars are counted from: the moment the first loop went on, unless the desk is on the room's bars.
   private origin = 0;
   private counted = 0;
   private started = 0;
   private points = 0;
   private phase: MixState = "ready";
+
+  /** `grid`: the bars are the room's, counted from then, and every change waits for the next. */
+  constructor(private readonly grid?: number) {
+    this.origin = grid ?? 0;
+  }
 
   get state(): MixState {
     return this.phase;
@@ -93,15 +99,26 @@ export class MixDesk {
     const row = mixLoops.find((known) => known.id === loop)?.row;
     if (!row) throw new Error(`No loop ${loop}`);
     this.tick(now);
-    const idle = this.level(now) === 0 && mixRows.every(({ row: other }) => this.chosen(other) === null);
+    const idle = this.grid === undefined && this.level(now) === 0 && mixRows.every(({ row: other }) => this.chosen(other) === null);
     if (idle) this.origin = now;
     const at = idle ? now : this.nextBar(now);
+    const after = this.chosen(row) === loop ? null : loop;
+    this.change(row, after, at, now);
+    return { row, loop: after, at };
+  }
+
+  /** The room's <row> has <loop> now (another cat put it there, or it couldn't be changed): the desk shows that. */
+  follow(row: MixRow, loop: string | null, now: number): void {
+    if (this.chosen(row) === loop) return;
+    this.tick(now);
+    this.change(row, loop, this.nextBar(now), now);
+  }
+
+  private change(row: MixRow, after: string | null, at: number, now: number): void {
     const state = this.rows.get(row);
-    const after = state?.after === loop ? null : loop;
     // A change still waiting for its bar is replaced; one that has happened becomes what played before.
     const before = state && state.at > now ? state.before : (state?.after ?? null);
     this.rows.set(row, { before, after, at });
-    return { row, loop: after, at };
   }
 
   /** How many rows play at <time>. */

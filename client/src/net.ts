@@ -15,7 +15,7 @@ import type { WeatherView } from "./weather";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, HouseLook, MutedView, OutfitView, Outside, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, FlightPaidView, ForageView, HomesPage, PawFourView, PlotView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
-  PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
+  PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, ClubMusicView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -29,6 +29,8 @@ export interface GameEvents {
   /** A cat in the room threw something: it flies there, and splashes. */
   catThrew(thrown: ThrowView): void;
   /** A cat at the room's DJ booth put on a track: the dance floor lights up in it. */
+  /** What the room's DJ booth plays changed. */
+  clubMusicChanged(music: ClubMusicView): void;
   trackPlayed(track: TrackView): void;
   /** The weather over a world changed: every tab hears it, and one in that world draws it. */
   weatherChanged(worldId: string, weather: WeatherView): void;
@@ -196,6 +198,12 @@ const buildHub: HubFactory = (options, refused) => new HubConnectionBuilder()
  * context in the call's headers, which the server's hub span continues), and the connection's life is logged: up,
  * dropped and reconnecting, back, closed, and taken over by another tab.
  */
+/** The music, with the moment on this page's clock when it was at 0. */
+function stamped(music: ClubMusicView): ClubMusicView {
+  music.origin = performance.now() - music.at * 1000;
+  return music;
+}
+
 export class GameConnection {
   private hub: HubConnection;
   // Which of hubTransports the hub uses: the next is tried once if this one can't connect.
@@ -232,6 +240,7 @@ export class GameConnection {
     hub.on("CatEmoted", (emote: EmoteView) => events.catEmoted(emote));
     hub.on("CatThrew", (thrown: ThrowView) => events.catThrew(thrown));
     hub.on("TrackPlayed", (track: TrackView) => events.trackPlayed(track));
+    hub.on("ClubMusicChanged", (music: ClubMusicView) => events.clubMusicChanged(stamped(music)));
     hub.on("WeatherChanged", (worldId: string, weather: WeatherView) => events.weatherChanged(worldId, weather));
     hub.on("LaneChanged", (plots: PlotView[]) => events.laneChanged(plots));
     hub.on("GardenChanged", (garden: GardenView) => events.gardenChanged(garden));
@@ -343,7 +352,13 @@ export class GameConnection {
 
   /** Calls a hub method, traced when telemetry is on. */
   private call<T = void>(method: string, ...args: unknown[]): Promise<T> {
-    return hubTracer.invoke(method, () => this.hub.invoke<T>(method, ...args));
+    return hubTracer.invoke(method, async () => {
+      const answer = await this.hub.invoke<T>(method, ...args);
+      // A room with music says where it is as it answers: noted now, before the room is drawn.
+      const music = (answer as { music?: ClubMusicView | null } | undefined)?.music;
+      if (music) stamped(music);
+      return answer;
+    });
   }
 
   /** What the server knows this tab by, once it has entered a world. */
@@ -667,6 +682,11 @@ export class GameConnection {
   /** The patches the player picked, in any world, still growing back: the truth for drawing them. */
   mushroomPicks(): Promise<ForageView[]> {
     return this.call<ForageView[]>("MushroomPicks");
+  }
+
+  /** Puts <loop> into a row of the mix at the DJ booth the cat stands at (null: the row off), for the whole room. */
+  clubLoop(row: string, loop: string | null): Promise<void> {
+    return this.call("ClubLoop", row, loop);
   }
 
   /** Puts on <track> at the DJ booth the cat stands at, for the whole room. */

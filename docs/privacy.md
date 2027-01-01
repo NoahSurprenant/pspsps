@@ -17,6 +17,8 @@ What the server keeps about who plays and where from, and who sees it: the game'
 - **Logins.** For each Discord or Google login: the provider's ID for the account, the name it gives the account, the email
   only when the provider gives one unasked (Google does; Discord doesn't, and the game never asks it to), when it was linked, and
   when it was last used. Kept as long as the player's cat. No password, token or secret of a login is kept.
+- **Club music.** For a room with a DJ booth: the track and loops it plays, and which cat changed them last (so a player
+  who muted that cat isn't played them). One line a room, overwritten at each change.
 - **Visits.** When the player was last in the game, to within about 10 minutes, and when their cat was made. Only the last
   time, not each visit. Kept as long as the player's cat.
 - **Homes.** Who may visit a player's home: any cat, from when their cat is made until they choose their friends or nobody. A home open to

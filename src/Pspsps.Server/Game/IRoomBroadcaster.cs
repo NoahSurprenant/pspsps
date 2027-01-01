@@ -16,6 +16,8 @@ public interface IRoomBroadcaster
     /// <summary>A cat at the DJ booth put on a track: the dance floor's lights change for everyone in the room.</summary>
     Task TrackPlayed(string roomKey, TrackView track);
 
+    Task ClubMusicChanged(string roomKey, ClubMusicView music);
+
     /// <summary>A room's community garden changed (its tank filled or drained, its sprinklers, its crop, its shed): told to everyone in a room alone.</summary>
     Task GardenChanged(string roomKey, GardenView garden);
 

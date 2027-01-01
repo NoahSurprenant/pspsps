@@ -22,6 +22,8 @@ internal sealed class HubRoomBroadcaster(IHubContext<GameHub, IGameClient> hub, 
 
     public Task TrackPlayed(string roomKey, TrackView track) => hub.Clients.Group(roomKey).TrackPlayed(track);
 
+    public Task ClubMusicChanged(string roomKey, ClubMusicView music) => hub.Clients.Group(roomKey).ClubMusicChanged(music);
+
     public Task GardenChanged(string roomKey, GardenView garden) => hub.Clients.Group(roomKey).GardenChanged(garden);
 
     public Task GardenChanged(IReadOnlyList<string> sessions, GardenView garden) => hub.Clients.Clients(sessions).GardenChanged(garden);

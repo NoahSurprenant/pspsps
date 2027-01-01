@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { songSeconds, type MixChange } from "./djMix";
-import { MixSession, type MixBank, type MixSound, type MixStage } from "./djMixSession";
+import { silentRows } from "./clubMusic";
+import { songSeconds, type MixRow } from "./djMix";
+import { MixSession, type MixBank, type MixDecks, type MixStage } from "./djMixSession";
 
 function fakes(paid = 13) {
   const calls: string[] = [];
-  const played: MixChange[] = [];
+  const put: [MixRow, string | null][] = [];
+  const room = { ...silentRows } as Record<MixRow, string | null>;
   const levels: number[] = [];
-  const sound: MixSound & { now: number } = { now: 0, play: (change) => played.push(change), wake: () => undefined };
+  const sound: MixDecks & { now: number } = {
+    now: 0,
+    rows: () => ({ ...room }),
+    put: (row, loop) => {
+      put.push([row, loop]);
+      return Promise.resolve();
+    },
+  };
   const bank: MixBank = {
     start: () => {
       calls.push("start");
@@ -23,19 +32,38 @@ function fakes(paid = 13) {
     left: (coins) => calls.push(`left ${coins}`),
   };
   const stage: MixStage = { level: (level) => levels.push(level), dance: () => calls.push("dance") };
-  return { calls, played, levels, sound, session: new MixSession(bank, stage, sound) };
+  return { calls, put, room, levels, sound, bank, session: new MixSession(bank, stage, sound) };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("a sitting at the DJ mixer", () => {
-  it("plays a pad's loop from the bar the desk says", () => {
-    const { session, played, sound } = fakes();
-    sound.now = 3;
+  it("puts a pad's loop into the room's music", () => {
+    const { session, put } = fakes();
     session.press("beat-steady");
-    sound.now = 3.5;
-    session.press("bass-a");
-    expect(played).toEqual([{ row: "beat", loop: "beat-steady", at: 3 }, { row: "bass", loop: "bass-a", at: 5 }]);
+    session.press("beat-steady");
+    expect(put).toEqual([["beat", "beat-steady"], ["beat", null]]);
+  });
+
+  it("shows what is mixed in the room already, and what another cat changes after", () => {
+    const { session, room, sound } = fakes();
+    room.bass = "bass-a";
+    session.tick();
+    expect(session.desk.chosen("bass")).toBe("bass-a");
+    session.press("beat-busy");
+    sound.now = 1;
+    room.bass = null;
+    session.tick();
+    expect([session.desk.chosen("beat"), session.desk.chosen("bass")]).toEqual(["beat-busy", null]);
+  });
+
+  it("says why a pad was refused, and shows the row as the room has it", async () => {
+    const decks: MixDecks = { now: 0, rows: () => silentRows, put: () => Promise.reject(new Error("Easy on the pads: try again in a few seconds.")) };
+    const session = new MixSession(fakes().bank, { level: () => undefined, dance: () => undefined }, decks);
+    session.press("beat-steady");
+    await settle();
+    expect(session.announcement).toBe("Easy on the pads: try again in a few seconds.");
+    expect(session.desk.chosen("beat")).toBeNull();
   });
 
   it("lights the club and quickens the dance as rows come in, before and while recording", () => {
@@ -155,7 +183,7 @@ describe("a sitting at the DJ mixer", () => {
     const failing = new MixSession(
       { start: () => Promise.reject(new Error("The DJ booth is in the Night Club.")), loops: () => Promise.resolve(), finish: () => Promise.reject(new Error("no")) },
       { level: () => undefined, dance: () => undefined },
-      { now: 0, play: () => undefined, wake: () => undefined },
+      { now: 0, rows: () => silentRows, put: () => Promise.resolve() },
     );
     await failing.record();
     expect(failing.desk.state).toBe("ready");
