@@ -2,6 +2,7 @@
 // processing reading a small colour table of the hour's grade, which every material, all unlit and flat, runs in its own
 // shader: no extra pass), the sky in the same light, and the lamps' halos (lampGlow.ts), which the grade leaves alone so
 // they read as light. A room indoors gets none of it.
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { Constants } from "@babylonjs/core/Engines/constants";
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
@@ -47,10 +48,16 @@ export class OutdoorLight {
   private readonly halos: Mesh | undefined;
   // The glow of the houses on the lane, made anew as their lights go on and off.
   private houses: Mesh | undefined;
+  private houseGlow: { spots: readonly GlowSpot[]; pools: readonly LightPool[] } = { spots: [], pools: [] };
+  // How far round the camera the halos face has gone.
+  private yaw = 0;
   private table: RawTexture | RawTexture3D | undefined;
 
   /** <sky>: the sky of the room the cat is in. <pitch>: the camera's, which the halos face. <pools>: the light on the ground. */
-  constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], private readonly pitch: number, pools: readonly LightPool[] = []) {
+  constructor(
+    private readonly scene: Scene, private sky: Color4, private readonly spots: readonly GlowSpot[], private pitch: number,
+    private readonly pools: readonly LightPool[] = [],
+  ) {
     this.halos = haloMesh(scene, spots, pitch, pools);
   }
 
@@ -59,10 +66,20 @@ export class OutdoorLight {
     return Number.isNaN(this.minute) ? 0 : this.light.glow;
   }
 
+  /** The camera was turned: the halos face it again. */
+  face(yaw: number, pitch: number): void {
+    if (yaw === this.yaw && pitch === this.pitch) return;
+    [this.yaw, this.pitch] = [yaw, pitch];
+    for (const [mesh, { spots, pools }] of [[this.halos, this], [this.houses, this.houseGlow]] as const) {
+      mesh?.updateVerticesData(VertexBuffer.PositionKind, addPools(haloShape(spots, pitch, yaw), pools).positions);
+    }
+  }
+
   /** The houses' lights changed: their halos, and the light before their doors, in place of the last. */
   lightHouses(spots: readonly GlowSpot[], pools: readonly LightPool[]): void {
     this.houses?.dispose(false, true);
-    this.houses = haloMesh(this.scene, spots, this.pitch, pools);
+    this.houseGlow = { spots, pools };
+    this.houses = haloMesh(this.scene, spots, this.pitch, pools, this.yaw);
     this.fade(this.houses);
   }
 
@@ -134,16 +151,16 @@ export class OutdoorLight {
 }
 
 /** The halos round <spots>, and the light on the ground, as one mesh, added onto what is behind them, out of the grade; none for neither. */
-function haloMesh(scene: Scene, spots: readonly GlowSpot[], pitch: number, pools: readonly LightPool[]): Mesh | undefined {
+function haloMesh(scene: Scene, spots: readonly GlowSpot[], pitch: number, pools: readonly LightPool[], yaw = 0): Mesh | undefined {
   if (spots.length === 0 && pools.length === 0) return undefined;
-  const shape = addPools(haloShape(spots, pitch), pools);
+  const shape = addPools(haloShape(spots, pitch, yaw), pools);
   const mesh = new Mesh("lamp-halos", scene);
   const data = new VertexData();
   data.positions = shape.positions;
   data.uvs = shape.uvs;
   data.colors = shape.colors;
   data.indices = shape.indices;
-  data.applyToMesh(mesh);
+  data.applyToMesh(mesh, true);
   mesh.useVertexColors = true;
   mesh.isPickable = false;
   mesh.isVisible = false;

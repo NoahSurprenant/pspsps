@@ -142,7 +142,8 @@ async function makeStage(): Promise<RoomScene> {
     dispose();
     throw error;
   }
-  roomGestures(canvas, (x, y) => made.tapScreen(x, y), (factor) => made.zoomBy(factor));
+  roomGestures(canvas, (x, y) => made.tapScreen(x, y), (factor) => made.zoomBy(factor),
+    { by: (dx, dy) => made.turnBy(dx, dy), reset: () => made.resetTurn() });
   // The right button walks the cat straight (below): no menu over the room.
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   if (telemetry.enabled) {
@@ -293,6 +294,8 @@ declare global {
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
       /** Whether the player's cat is drawn riding the chairlift. */
       riding(): boolean;
+      /** How far the camera shows turned round and tipped from the usual view (the middle mouse button). */
+      view(): { yaw: number; tilt: number } | undefined;
       /** Where the pitch's ball (or puck) is drawn in the world now; undefined where there is none. */
       ballDrawnAt(): { x: number; z: number } | undefined;
       /** Where a cat in the room is on the page, to click it. */
@@ -341,6 +344,7 @@ window.pspsps = {
   walk: (x, z) => walkHook?.(x, z),
   catDrawnAt: (playerId) => scene?.positionOf(playerId),
   riding: () => scene?.riding ?? false,
+  view: () => scene?.turned,
   ballDrawnAt: () => scene?.ballDrawnAt(),
   catOnScreen: (playerId) => scene?.screenPositionOf(playerId),
   wearing: (playerId) => scene?.wearingOf(playerId),
@@ -894,9 +898,11 @@ async function walkByKey(dx: number, dz: number): Promise<void> {
     return;
   }
   const position = scene?.positionOf(cat.playerId) ?? cat;
+  // The keys go the way they look: on a turned view, round with it.
+  const [across, along] = scene?.stepDirection(dx, dz) ?? [dx, dz];
   const target = here.snapshot.chunks?.length
-    ? stepInWorld(here.snapshot.chunks, position, dx, dz)
-    : stepInRoom(position, dx, dz, here.snapshot);
+    ? stepInWorld(here.snapshot.chunks, position, across, along)
+    : stepInRoom(position, across, along, here.snapshot);
   if (target.x === cat.x && target.z === cat.z) {
     return;
   }

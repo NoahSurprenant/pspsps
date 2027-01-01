@@ -3,8 +3,17 @@ interface Point {
   y: number;
 }
 
-/** Turns a single tap into a room action, or a two-finger gesture into camera zoom. */
-export function roomGestures(canvas: HTMLCanvasElement, tap: (x: number, y: number) => void, zoom: (factor: number) => void): void {
+/** What the middle mouse button does: dragged, turns the camera; clicked, puts the usual view back. */
+export interface Turning {
+  by(dx: number, dy: number): void;
+  reset(): void;
+}
+
+const middleButton = 1;
+const middleHeld = 4;
+
+/** Turns a single tap into a room action, a two-finger gesture into camera zoom, and the middle button into camera turns. */
+export function roomGestures(canvas: HTMLCanvasElement, tap: (x: number, y: number) => void, zoom: (factor: number) => void, turning?: Turning): void {
   const fingers = new Map<number, Point>();
   let tapStart: Point | undefined;
   let distance = 0;
@@ -15,6 +24,10 @@ export function roomGestures(canvas: HTMLCanvasElement, tap: (x: number, y: numb
   };
   const nearStart = (position: Point): boolean =>
     tapStart !== undefined && Math.hypot(position.x - tapStart.x, position.y - tapStart.y) <= 8;
+
+  if (turning) {
+    middleTurns(canvas, turning);
+  }
 
   canvas.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "touch") {
@@ -67,4 +80,44 @@ export function roomGestures(canvas: HTMLCanvasElement, tap: (x: number, y: numb
     const delta = Math.max(-250, Math.min(250, event.deltaY * unit));
     zoom(Math.exp(-delta * 0.004));
   }, { passive: false });
+}
+
+/** How far the held middle button may stray and still be a click, in CSS pixels. */
+const clickSlack = 5;
+
+function middleTurns(canvas: HTMLCanvasElement, turning: Turning): void {
+  // The middle button held: where it went down, where it was last, and whether it has been dragged.
+  let held: { start: Point; last: Point; dragged: boolean } | undefined;
+  // The browser's own middle click: scrolling by the mouse, and pasting.
+  for (const type of ["mousedown", "auxclick"] as const) {
+    canvas.addEventListener(type, (event) => {
+      if (event.button === middleButton) event.preventDefault();
+    });
+  }
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch" || event.button !== middleButton) return;
+    event.preventDefault();
+    const start = { x: event.clientX, y: event.clientY };
+    held = { start, last: start, dragged: false };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!held || event.pointerType === "touch") return;
+    // Let go where it went unheard (another window took the pointer).
+    if ((event.buttons & middleHeld) === 0) {
+      held = undefined;
+      return;
+    }
+    const { start, last } = held;
+    held.dragged ||= Math.hypot(event.clientX - start.x, event.clientY - start.y) > clickSlack;
+    if (!held.dragged) return;
+    held.last = { x: event.clientX, y: event.clientY };
+    turning.by(event.clientX - last.x, event.clientY - last.y);
+  });
+  canvas.addEventListener("pointerup", (event) => {
+    if (!held || event.button !== middleButton) return;
+    if (!held.dragged) turning.reset();
+    held = undefined;
+  });
+  canvas.addEventListener("pointercancel", () => (held = undefined));
 }
