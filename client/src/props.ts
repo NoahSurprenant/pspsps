@@ -17,6 +17,7 @@ import { modelData } from "./meshes";
 import { solidOf, withoutBuried } from "./buriedFaces";
 import type { PropView } from "./types";
 import { drawStretches } from "./drawnFaces";
+import { indexArray } from "./indexArray";
 import { keptFaces, withoutUnseen } from "./unseenFaces";
 import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
 
@@ -204,13 +205,14 @@ export function mergeParts(parts: readonly Part[], edge = outline, snow = false,
 export function packed<T extends VertexData | undefined>(shape: T): T {
   if (!shape) return shape;
   const { positions, normals, colors, uvs, indices } = shape;
+  const vertices = (positions?.length ?? 0) / 3;
   const rest = shape as { unseen?: ArrayLike<number> };
-  if (rest.unseen) rest.unseen = Uint32Array.from(rest.unseen);
+  if (rest.unseen) rest.unseen = indexArray(rest.unseen, vertices);
   if (positions) shape.positions = Float32Array.from(positions);
   if (normals) shape.normals = Float32Array.from(normals);
   if (colors) shape.colors = Float32Array.from(colors);
   if (uvs) shape.uvs = Float32Array.from(uvs);
-  if (indices) shape.indices = Uint32Array.from(indices);
+  if (indices) shape.indices = indexArray(indices, vertices);
   return shape;
 }
 
@@ -249,7 +251,7 @@ export function meshOf(scene: Scene, name: string, shape: VertexData | undefined
     const all = new Uint32Array(faces.seen.length + faces.unseen.length);
     all.set(faces.seen);
     all.set(faces.unseen, faces.seen.length);
-    mesh.setIndices(all);
+    mesh.setIndices(indexArray(all, mesh.getTotalVertices()));
     drawStretches(mesh, [[0, faces.seen.length]]);
   }
   if (faces) mesh.metadata = { faces };

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  askTwice, diedWithin, handIn, keepNote, keepsGame, leaveNote, leavesNote, noteKey, noteLasts, patience, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place,
+  askTwice, diedWithin, handIn, keepNote, keepWhileShown, keepsGame, keptLasts, leaveNote, leavesNote, noteKey, noteLasts, patience, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place,
 } from "./rejoin";
 import type { ChunkView, HomeView } from "./types";
 
@@ -133,6 +133,47 @@ describe("the note kept while a room shows", () => {
     expect(died(20_000)).toEqual(place);
     expect(died(40_000)).toBeUndefined();
     expect(died(40_000 + diedWithin)).toEqual(place);
+  });
+
+  // Safari shuts down a tab left in the background, and opens it hours later by whatever kind of load it likes.
+  it("takes back a page that died however it is loaded, and long after", () => {
+    const store = kept();
+    keepNote(() => store, place, 1000);
+
+    expect(takeNote(() => store, false, 1000 + 3_600_000)).toEqual(place);
+
+    keepNote(() => store, place, 1000);
+    expect(takeNote(() => store, false, 1000 + keptLasts + 1)).toBeUndefined();
+  });
+
+  it("is kept while a room shows and as the page is hidden, and not once the page is going", () => {
+    const store = kept();
+    const page = new EventTarget();
+    const doc = new EventTarget();
+    let tick = (): void => undefined;
+    const shown = { place: place as typeof place | undefined, over: false };
+    keepWhileShown({ place: () => shown.place, over: () => shown.over }, () => store, Object.assign(page, {
+      setInterval: (run: () => void) => { tick = run; return 0; },
+    }) as unknown as Window, doc as unknown as Document);
+    const written = () => store.getItem(noteKey);
+
+    doc.dispatchEvent(new Event("visibilitychange"));
+    expect(written()).toContain("beach");
+
+    // The goodbye stands: the page is hidden once more after it, as it goes.
+    page.dispatchEvent(new Event("pagehide"));
+    leaveNote(() => store, { worldId: "tabby", roomId: "cafe" });
+    doc.dispatchEvent(new Event("visibilitychange"));
+    tick();
+    expect(written()).toContain("cafe");
+
+    page.dispatchEvent(new Event("pageshow"));
+    tick();
+    expect(written()).toContain("beach");
+
+    shown.over = true;
+    tick();
+    expect(written()).toBeNull();
   });
 
   it("does not count a page that said goodbye", () => {

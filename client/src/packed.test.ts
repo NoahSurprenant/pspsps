@@ -10,7 +10,7 @@ describe("packed", () => {
 
     expect(small?.positions).toBeInstanceOf(Float32Array);
     expect(small?.colors).toBeInstanceOf(Float32Array);
-    expect(small?.indices).toBeInstanceOf(Uint32Array);
+    expect(small?.indices).toBeInstanceOf(Uint16Array);
     expect(Array.from(small?.indices ?? [])).toEqual(Array.from(plain?.indices ?? []));
     expect(small?.positions?.length).toBe(plain?.positions?.length);
   });

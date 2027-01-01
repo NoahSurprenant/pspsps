@@ -9,8 +9,11 @@ import { enterWorld, expect, test } from "./game";
 const phone = { width: 390, height: 844 };
 test.use({ viewport: phone, screen: phone, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 
-/** In MB: before phones were given smaller pictures, textures took 180, painted canvases 135 and the page's data 270. */
-const budget = { textures: 90, canvases: 70, data: 300 };
+/**
+ * In MB. Before phones were spared, textures took 180 and painted canvases 135, and the live game's page held 245 of heap
+ * and arrays after a few trips; now 56, next to none, and 150.
+ */
+const budget = { textures: 70, canvases: 15, data: 185 };
 
 interface Held { textures: number; canvases: number; contexts: number }
 

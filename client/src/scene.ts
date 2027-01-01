@@ -945,6 +945,7 @@ export class RoomScene {
       this.place(cat);
     }
     aim();
+    if (onPhone) paintings.clear(emptied);
     this.onShown();
   }
 
@@ -2549,9 +2550,11 @@ function flat(scene: Scene, name: string, hex: string): StandardMaterial {
 
 // On a phone little is kept, or the browser shuts the page down as the cat travels (phone.ts).
 const onPhone = isPhone();
-// The rooms' paintings, by what they show (<key> and size): those of the room showing and the three shown before it; on a
-// phone the room showing's alone, and one let go gives its pixels back at once.
-const paintings = new RecentRooms<ICanvas>(onPhone ? 1 : 4, (canvas) => { canvas.width = canvas.height = 0; });
+// The rooms' paintings, by what they show (<key> and size): those of the room showing and the three shown before it. A phone
+// keeps none: once the room is drawn its textures are on the graphics card, and the canvases give their pixels back
+// (a picture lost there loads the page anew: lostPicture.ts).
+const paintings = new RecentRooms<ICanvas>(4);
+const emptied = (canvas: ICanvas): void => { canvas.width = canvas.height = 0; };
 // The shapes of the rooms' props and backdrops, by the parts they are built of, kept the same way (two rooms' on a phone); null for none.
 const shapes = new RecentRooms<VertexData | null>(onPhone ? 2 : 4);
 

@@ -45,7 +45,7 @@ export function leavesNote(over: boolean, goingBackFor: number | undefined): boo
   return !over && (goingBackFor ?? 0) <= patience;
 }
 
-type NoteStore = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export type NoteStore = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** The page is about to go: where it was, for the page that takes its place in this tab; none with undefined. */
 export function leaveNote(tab: NoteStore, place: Place | undefined, now = Date.now()): void {
@@ -74,24 +74,61 @@ export function keepNote(tab: NoteStore, place: Place, now = Date.now()): void {
   }
 }
 
+/** How long the note of a page that died is good for, in milliseconds: the tab may be looked at again hours later. */
+export const keptLasts = 86_400_000;
+
+/** How often the note is kept while a room shows, in milliseconds. */
+const keptEvery = 5000;
+
+export interface Kept {
+  /** Where the tab is with a room showing; none while one loads or none shows. */
+  place(): Place | undefined;
+  /** Done with where it was: the player left the world, or this tab has stopped. */
+  over(): boolean;
+}
+
+/**
+ * Keeps the note while a room shows, and as the page is hidden (the last a page hears before it is shut down in the
+ * background); not once the page is going, which says its own goodbye (<pagehide>).
+ */
+export function keepWhileShown(kept: Kept, tab: NoteStore, page: Pick<Window, "addEventListener" | "setInterval">, doc: Pick<Document, "addEventListener">): void {
+  let gone = false;
+  const keep = (): void => {
+    if (gone) return;
+    if (kept.over()) {
+      leaveNote(tab, undefined);
+      return;
+    }
+    const place = kept.place();
+    if (place) keepNote(tab, place);
+  };
+  page.addEventListener("pagehide", () => { gone = true; });
+  page.addEventListener("pageshow", () => { gone = false; });
+  doc.addEventListener("visibilitychange", keep);
+  page.setInterval(keep, keptEvery);
+}
+
 /** Counts one more death at <now>; whether there have now been too many lately to go back again. */
-function diedTooOften(tab: NoteStore, now: number): boolean {
+export function diedTooOften(tab: NoteStore, now: number): boolean {
   const before = JSON.parse(tab().getItem(diedKey) ?? "[]") as unknown;
   const times = [...(Array.isArray(before) ? before : []).filter((at): at is number => typeof at === "number" && now - at < diedWithin), now];
   tab().setItem(diedKey, JSON.stringify(times));
   return times.length > mostDeaths;
 }
 
-/** The note the page before this one left, once: only for a page loaded anew (<reloaded>), and only while it is fresh. */
+/** The note the page before this one left, once: for a page loaded anew (<reloaded>) while it is fresh, or for one whose last page died. */
 export function takeNote(tab: NoteStore, reloaded: boolean, now = Date.now()): Place | undefined {
   try {
     const written = tab().getItem(noteKey);
     tab().removeItem(noteKey);
-    if (written === null || !reloaded) return undefined;
+    if (written === null) return undefined;
     const note = JSON.parse(written) as { at?: unknown; place?: unknown; kept?: unknown } | null;
-    const fresh = typeof note?.at === "number" && now - note.at >= 0 && now - note.at <= noteLasts;
-    if (!fresh || (note.kept === true && diedTooOften(tab, now))) return undefined;
-    return readPlace(note.place);
+    // A page that died said nothing: it may be opened again by any kind of load, and long after (a tab left in the background).
+    const died = note?.kept === true;
+    const age = typeof note?.at === "number" ? now - note.at : -1;
+    if ((!reloaded && !died) || age < 0 || age > (died ? keptLasts : noteLasts)) return undefined;
+    if (died && diedTooOften(tab, now)) return undefined;
+    return readPlace(note?.place);
   } catch {
     return undefined;
   }

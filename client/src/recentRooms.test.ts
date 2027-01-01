@@ -78,18 +78,18 @@ describe("RecentRooms", () => {
   });
 });
 
-describe("RecentRooms letting go", () => {
-  it("says what it lets go of, as the next room begins", () => {
+describe("RecentRooms cleared", () => {
+  it("says what it lets go of, and makes it anew when asked again", () => {
     const drop = vi.fn();
-    const kept = new RecentRooms<string>(1, drop);
+    const kept = new RecentRooms<string>(2);
     kept.room("square");
     kept.get("square/floor", () => "grass");
-    expect(drop).not.toHaveBeenCalled();
 
-    kept.room("cafe");
+    kept.clear(drop);
 
-    expect(drop).toHaveBeenCalledExactlyOnceWith("grass");
+    expect(drop.mock.calls.map(([thing]) => thing)).toEqual(["grass"]);
     expect(kept.size).toBe(0);
+    expect(kept.get("square/floor", () => "snow")).toBe("snow");
   });
 });
 
