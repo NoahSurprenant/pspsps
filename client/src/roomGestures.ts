@@ -10,6 +10,7 @@ export interface Turning {
 }
 
 const middleButton = 1;
+/** PointerEvent.buttons counts the left as 1, the right as 2, the middle as 4. */
 const middleHeld = 4;
 
 /** Turns a single tap into a room action, a two-finger gesture into camera zoom, and the middle button into camera turns. */
@@ -104,7 +105,7 @@ function middleTurns(canvas: HTMLCanvasElement, turning: Turning): void {
   canvas.addEventListener("pointermove", (event) => {
     if (!held || event.pointerType === "touch") return;
     // Let go where it went unheard (another window took the pointer).
-    if ((event.buttons & middleHeld) === 0) {
+    if (event.buttons % (middleHeld * 2) < middleHeld) {
       held = undefined;
       return;
     }

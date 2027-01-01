@@ -70,7 +70,8 @@ export class OutdoorLight {
   face(yaw: number, pitch: number): void {
     if (yaw === this.yaw && pitch === this.pitch) return;
     [this.yaw, this.pitch] = [yaw, pitch];
-    for (const [mesh, { spots, pools }] of [[this.halos, this], [this.houses, this.houseGlow]] as const) {
+    const glows = [{ mesh: this.halos, spots: this.spots, pools: this.pools }, { mesh: this.houses, ...this.houseGlow }];
+    for (const { mesh, spots, pools } of glows) {
       mesh?.updateVerticesData(VertexBuffer.PositionKind, addPools(haloShape(spots, pitch, yaw), pools).positions);
     }
   }

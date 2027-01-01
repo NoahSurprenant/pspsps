@@ -296,6 +296,7 @@ declare global {
       walk(x: number, z: number): void;
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
       riding(): boolean;
+      view(): { yaw: number; tilt: number } | undefined;
       ballDrawnAt(): { x: number; z: number } | undefined;
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
       wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string; hand?: string } | undefined;
