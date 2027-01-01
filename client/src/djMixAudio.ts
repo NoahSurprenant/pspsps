@@ -1,5 +1,5 @@
-// The DJ mixer's sound: its loops (client/src/audio/mix, CC0, LICENSES.md there), each played round and round with Web
-// Audio from the bar the desk says, so whatever plays stays in time. Only the player mixing hears it.
+// The DJ booth's loops (client/src/audio/mix, CC0, LICENSES.md there), each played round and round with Web Audio from the
+// bar it is told, so whatever plays stays in time (clubSound.ts).
 import bassA from "./audio/mix/bass-a.mp3?url";
 import bassC from "./audio/mix/bass-c.mp3?url";
 import bassE from "./audio/mix/bass-e.mp3?url";
@@ -66,27 +66,20 @@ export class MixPlayer {
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly playing = new Map<MixRow, AudioBufferSourceNode>();
   private readonly out: GainNode;
-  private readonly putBack: () => void;
 
   constructor(
     private readonly context: MixContext,
     private readonly fetchBytes: FetchBytes = fetchFile,
-    host: AudioSessionHost = navigator as AudioSessionHost,
+    into: AudioNode = context.destination,
   ) {
-    this.putBack = playThroughSilentSwitch(host);
     this.out = context.createGain();
     this.out.gain.value = volume;
-    this.out.connect(context.destination);
+    this.out.connect(into);
   }
 
   /** Whether every loop is loaded. */
   get ready(): boolean {
     return this.buffers.size === mixLoops.length;
-  }
-
-  /** The audio clock, in seconds: the desk's time. */
-  get now(): number {
-    return this.context.currentTime;
   }
 
   /** Loads and decodes every loop. */
@@ -99,8 +92,8 @@ export class MixPlayer {
   }
 
   /**
-   * Makes a change the desk asked for: the row's loop stops at its time, and the new one (if any) starts then, as far
-   * into itself as the bars counted from <origin> say.
+   * Makes a change: the row's loop stops at its time, and the new one (if any) starts then, as far
+   * into itself as the bars counted from <origin> say (the audio clock's seconds).
    */
   play(change: MixChange, origin: number): void {
     this.playing.get(change.row)?.stop(change.at);
@@ -119,16 +112,9 @@ export class MixPlayer {
     this.playing.set(change.row, source);
   }
 
-  /** Lets the sound play: a browser holds it back until the player has pressed something. */
-  wake(): void {
-    this.context.resume().catch(() => undefined);
-  }
-
-  /** Stops every loop and lets the audio go. */
-  dispose(): void {
+  /** Stops every loop at once. */
+  silence(): void {
     for (const source of this.playing.values()) source.stop(0);
     this.playing.clear();
-    this.putBack();
-    this.context.close().catch(() => undefined);
   }
 }

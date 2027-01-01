@@ -2,7 +2,8 @@ import { isPose } from "./emotes";
 import { withGarden } from "./garden";
 import { withPlots } from "./lanePlots";
 import { newer, propsOf } from "./home";
-import type { CatView, ChatView, EmoteView, GardenView, HomeView, OutfitView, PlotView, RenameView, RoomSnapshot, TrackView } from "./types";
+import { mixedCount } from "./clubMusic";
+import type { CatView, ChatView, EmoteView, GardenView, HomeView, OutfitView, PlotView, RenameView, RoomSnapshot, TrackView , ClubMusicView } from "./types";
 
 /**
  * The room as this browser knows it. Every change is idempotent: the server may send a join for a cat already in the
@@ -154,13 +155,21 @@ export class Room {
     this.snapshot = { ...this.snapshot, gardens: withGarden(this.snapshot.gardens, garden) };
   }
 
+  /** What the room's DJ booth plays changed (its mixed loops, or its track). */
+  changeMusic(music: ClubMusicView): void {
+    if (this.snapshot.track === undefined || this.snapshot.track === null) return;
+    this.snapshot = { ...this.snapshot, music, track: music.track };
+  }
+
   /**
    * A cat at the DJ booth put on a track: false when it plays already, the room has no booth, or the cat isn't here (the
    * track was put on in a room just left, or another world's), and there is nothing to change or tell.
    */
   playTrack(played: TrackView): boolean {
     const playing = this.snapshot.track ?? undefined;
-    if (playing === undefined || playing === played.track || !this.cats.has(played.playerId)) {
+    // The same track again is news when it ends a mix.
+    const same = playing === played.track && mixedCount(this.snapshot.music) === 0;
+    if (playing === undefined || same || !this.cats.has(played.playerId)) {
       return false;
     }
     this.snapshot = { ...this.snapshot, track: played.track };

@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IForagingService, ForagingService>();
         services.AddScoped<IPetService, PetService>();
         services.AddScoped<ISeasonService, SeasonService>();
+        services.AddScoped<IClubMusicService, ClubMusicService>();
         return services;
     }
 }

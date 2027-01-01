@@ -1,5 +1,6 @@
 import { whenSeen } from "./whenSeen";
 import { drawnWords, el, unseen } from "./dom";
+import { musicButton, type MusicSwitch } from "./musicButton";
 import { FRAME_RATES, type FrameRate } from "./frameLimit";
 import { exitAction, exitSide } from "./doors";
 import { openOnFocus } from "./hatches";
@@ -101,6 +102,8 @@ export interface RoomKeys {
   ownHome?: boolean;
   /** Aiming a throw: the throw key or button starts it (or calls it off), Escape calls it off. */
   aim?: { toggle: () => void; cancel: () => void; on: () => boolean };
+  /** The club music's switch, where the room has music. */
+  music?: MusicSwitch;
   /** Gives a tour of the room: under Emotes, shown only while the cat wears the tour guide hat (setTourGuide). */
   tour?: () => void;
 }
@@ -337,6 +340,7 @@ export class Overlay {
         ...(this.onFriends ? [drawn(button("Friends", this.onFriends), "bar-friends")] : []),
         ...(hasMap(room) ? [map] : []),
         drawn(button("Worlds", leave), "bar-worlds"),
+        ...(room.music && keys.music ? [musicButton(keys.music, true)] : []),
       ),
       // The cat, the doors and the catalogue are drawn on the canvas, which the keyboard can't reach: a button for each,
       // unseen until it has focus.
@@ -1179,20 +1183,25 @@ export class Overlay {
    * The DJ booth: the mixer, to record a song of the player's own, and the tracks to put on for the whole room, the one
    * playing marked. Shown again while open (another cat put a track on), it is brought up to date in place.
    */
-  showDjBooth(choices: readonly { id: string; name: string; playing: boolean }[], play: (track: string) => void, mix: () => void): void {
+  showDjBooth(
+    choices: readonly { id: string; name: string; playing: boolean }[], play: (track: string) => void, mix: () => void, music: MusicSwitch,
+  ): void {
     const mixer = button("Mix a song", mix, "primary");
     mixer.dataset.focusKey = "mix";
+    const heard = musicButton(music);
+    heard.dataset.focusKey = "music";
     this.openDialog({ kind: "dj-booth" }, "dj-booth neon", openingHeading("DJ booth"),
-      el("p", { text: "Mix a song from loops, just for you, and earn coins." }),
+      el("p", { text: "Mix live from loops for everyone here, and earn coins recording a song." }),
       el("div", { className: "actions" }, mixer),
-      el("p", { text: "Or put on a track: the dance floor lights up to it for everyone here." }),
+      el("p", { text: "Or put on a track: everyone here hears it, and the floor lights up to it." }),
       el("div", { className: "actions" }, ...choices.map((choice) => {
         const pick = button(choice.name, () => play(choice.id));
         pick.setAttribute("aria-pressed", String(choice.playing));
         // Brought up to date in place, the button that had the focus keeps it.
         pick.dataset.focusKey = `track-${choice.id}`;
         return pick;
-      })));
+      })),
+      el("div", { className: "actions" }, heard));
   }
 
   /**

@@ -158,6 +158,18 @@ describe("Room", () => {
     expect(room.snapshot.track).toBe("techno");
   });
 
+  it("keeps what is mixed at the booth, and counts the same track ending a mix as news", () => {
+    const room = new Room({ ...snapshot([tom]), track: "disco" });
+
+    room.changeMusic({ track: "disco", beat: "beat-skip", at: 0 });
+    expect(room.snapshot.music?.beat).toBe("beat-skip");
+    expect(room.playTrack({ playerId: "tom", track: "disco" })).toBe(true);
+
+    const other = new Room(snapshot([tom]));
+    other.changeMusic({ track: "disco", at: 0 });
+    expect(other.snapshot.music).toBeUndefined();
+  });
+
   it("keeps each garden's newest look, so the room shows it as it is", () => {
     const sown = { roomId: "mine", level: 0, flowing: false, spraying: false, stage: 0, wilted: false, harvests: 0 };
     const room = new Room({ ...snapshot([tom]), gardens: [sown] });

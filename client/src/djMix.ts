@@ -1,6 +1,7 @@
-// The DJ booth's mixer: a song recorded from loops, one at a time in each of three rows (a beat, a bass line, a
-// melody). Changes wait for the next bar, so everything stays in time. The server scores the song on its own clock
-// (DjMix.cs) from the rows playing, which this desk tells it of; the score shown here is the same rule, for the player.
+// The DJ booth's mixer: loops, one at a time in each of three rows (a beat, a bass line, a melody), which everyone in the
+// room hears (clubMusic.ts). Changes wait for the next bar, so everything stays in time. A song can be recorded of them: the
+// server scores it on its own clock (DjMix.cs) from the rows playing, which this desk tells it of; the score shown here is
+// the same rule, for the player.
 
 /** A bar at 120 beats a minute, four beats to the bar. Every loop is a whole number of bars. */
 export const barSeconds = 2;
@@ -45,11 +46,13 @@ export interface MixChange {
   at: number;
 }
 
-// A row's latest change: what played before <at> and what plays from it.
+// A row's latest change: what played before <at> and what plays from it, and whether each is the player's own.
 interface RowState {
   before: string | null;
   after: string | null;
   at: number;
+  ownBefore: boolean;
+  ownAfter: boolean;
 }
 
 export type MixState = "ready" | "recording" | "done";
@@ -59,18 +62,23 @@ const onTheBar = 1e-6;
 
 export class MixDesk {
   private readonly rows = new Map<MixRow, RowState>();
-  // Where the bars are counted from: the moment the first loop went on.
+  // Where the bars are counted from: the moment the first loop went on, unless the desk is on the room's bars.
   private origin = 0;
   private counted = 0;
   private started = 0;
   private points = 0;
   private phase: MixState = "ready";
 
+  /** `grid`: the bars are the room's, counted from then, and every change waits for the next. */
+  constructor(private readonly grid?: number) {
+    this.origin = grid ?? 0;
+  }
+
   get state(): MixState {
     return this.phase;
   }
 
-  /** The song's score so far: a point a second for each row playing while it records. */
+  /** The song's score so far: a point a second for each row of the player's own playing while it records. */
   get score(): number {
     return Math.round(this.points);
   }
@@ -93,15 +101,45 @@ export class MixDesk {
     const row = mixLoops.find((known) => known.id === loop)?.row;
     if (!row) throw new Error(`No loop ${loop}`);
     this.tick(now);
-    const idle = this.level(now) === 0 && mixRows.every(({ row: other }) => this.chosen(other) === null);
+    const idle = this.grid === undefined && this.level(now) === 0 && mixRows.every(({ row: other }) => this.chosen(other) === null);
     if (idle) this.origin = now;
     const at = idle ? now : this.nextBar(now);
-    const state = this.rows.get(row);
-    const after = state?.after === loop ? null : loop;
-    // A change still waiting for its bar is replaced; one that has happened becomes what played before.
-    const before = state && state.at > now ? state.before : (state?.after ?? null);
-    this.rows.set(row, { before, after, at });
+    const after = this.chosen(row) === loop ? null : loop;
+    this.change(row, after, at, now, true);
     return { row, loop: after, at };
+  }
+
+  /**
+   * The room's <row> has <loop> now, put there by the player (<own>) or another cat, or it couldn't be changed: the desk
+   * shows that.
+   */
+  follow(row: MixRow, loop: string | null, now: number, own = false): void {
+    this.tick(now);
+    const state = this.rows.get(row);
+    if (this.chosen(row) === loop) {
+      if (state) state.ownAfter = own;
+      return;
+    }
+    this.change(row, loop, this.nextBar(now), now, own);
+  }
+
+  private change(row: MixRow, after: string | null, at: number, now: number, own: boolean): void {
+    const state = this.rows.get(row);
+    // A change still waiting for its bar is replaced; one that has happened becomes what played before.
+    const waiting = state && state.at > now;
+    const before = waiting ? state.before : (state?.after ?? null);
+    const ownBefore = waiting ? state.ownBefore : (state?.ownAfter ?? false);
+    this.rows.set(row, { before, after, at, ownBefore, ownAfter: own });
+  }
+
+  /** How many rows of the player's own play at <time>: what a song is paid for. */
+  paying(time: number): number {
+    let playing = 0;
+    for (const state of this.rows.values()) {
+      const on = time >= state.at ? state.after !== null && state.ownAfter : state.before !== null && state.ownBefore;
+      if (on) playing++;
+    }
+    return playing;
   }
 
   /** How many rows play at <time>. */
@@ -160,8 +198,8 @@ export class MixDesk {
   private loopSeconds(from: number, to: number): number {
     let seconds = 0;
     for (const state of this.rows.values()) {
-      if (state.before !== null) seconds += Math.max(0, Math.min(to, state.at) - from);
-      if (state.after !== null) seconds += Math.max(0, to - Math.max(from, state.at));
+      if (state.before !== null && state.ownBefore) seconds += Math.max(0, Math.min(to, state.at) - from);
+      if (state.after !== null && state.ownAfter) seconds += Math.max(0, to - Math.max(from, state.at));
     }
     return seconds;
   }

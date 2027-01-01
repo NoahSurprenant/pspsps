@@ -7,7 +7,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(10)] // JoinAt: a tab that comes back finds its cat where it stood.
+[Version(11)] // PutClubLoop: a cat at the DJ booth mixes for the room.
 public interface IRoomGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -121,6 +121,17 @@ public interface IRoomGrain : IGrainWithStringKey
     /// plays it for cats coming in later (RoomSnapshot.Track). Refused away from the booth, or too soon after the last.
     /// </summary>
     Task PlayTrack(Guid playerId, string track);
+
+    /// <summary>
+    /// The cat, at the room's DJ booth, puts <paramref name="loopId"/> into the mix's <paramref name="row"/> (null: the row
+    /// off) for everyone here (ClubMusicChanged). Refused away from the booth, or when the cat changes them too fast.
+    /// </summary>
+    Task PutClubLoop(Guid playerId, string row, string? loopId);
+
+    /// <summary>
+    /// What the cat put on at the room's DJ booth stops, for everyone and for later: an admin muted or banned it.
+    /// </summary>
+    Task DropClubMusic(Guid playerId);
 
     /// <summary>
     /// The cat throws at the spot (<paramref name="x"/>, <paramref name="z"/>): everyone who sees it is shown where from and

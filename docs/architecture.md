@@ -158,10 +158,22 @@ browser's alone (the pear trees and the crate, the café piano); two go through 
 database (`MushroomPick`, by room and spot, the same in every world) and pays it in the same transaction, so two tabs or
 worlds picking at once are paid once and no world or room forgetting makes a patch pickable again. Each cat picks each
 patch for itself, and it grows back for that cat after two minutes, so a walk round the patches pays far below fishing or
-the mini games; the browser draws the player's picks as the server lists them (`MushroomPicks`). The Night Club's DJ booth (`club-dj-stage`) opens a small sheet of tracks (`DjTracks`); the one a cat puts
-on (`PlayTrack`, at most once every ten seconds for the whole room) is the room's (`RoomState.Track`, in the snapshot
-for cats coming in), and `TrackPlayed` tells everyone there. Each track lights the dance floor, the look's changing
-floor tiles, in its own colours and pattern (`client/src/djTracks.ts`).
+the mini games; the browser draws the player's picks as the server lists them (`MushroomPicks`). The Night Club's DJ booth (`club-dj-stage`) opens a small sheet of tracks (`DjTracks`) and the mixer
+(below). What it plays is the room's: its track (`PlayTrack`, at most once every ten seconds for the whole room), or the
+loops cats mixed live over it (`ClubLoop`, a row at a time, at most eight changes in eight seconds for each cat), both only
+from the booth and neither by a cat an admin muted. Everyone there is told (`ClubMusicChanged`, and `TrackPlayed` for who
+put a track on), cats coming in find it in the snapshot (`RoomSnapshot.Music`), and the room's grain keeps it in the database
+(`ClubMusic`), so it stays when the room empties or the server starts again. With every mixed row taken off, the track plays
+again.
+
+Everyone hears it (`client/src/clubSound.ts`): each track is a piece of eight bars made from the mixer's loops, with its own
+low-pass filter (`clubMusic.ts`), so nothing more is downloaded than the loops (under 400 KB, fetched in the club only). The
+server says where the music is within 64 seconds, so every browser plays the same part of the same bar, and changes come
+in on the next bar. Audio starts at the player's first tap or key (browsers allow none before). The horn in the room bar
+(and on the booth's sheet and mixer) turns it off, and it stays off in that browser; the game's "Sound off" silences it
+too; it stops out of the club and in a hidden tab. A player who muted the cat that last changed it hears the club's own
+track instead. Each track also lights the dance floor, the look's changing floor tiles, in its own colours and pattern
+(`client/src/djTracks.ts`), and a mix lights it brighter and faster the more rows play.
 
 Any cat can throw, in any room: T (or the Throw button beside the emotes, on a touch screen) starts aiming, and the next
 tap on the room throws there; Escape or the key again calls it off. The hub's `Throw(x, z)` goes to the room's grain,
@@ -312,10 +324,10 @@ The DJ mixer is played at the Night Club's DJ booth ("Mix a song" on the booth's
 docks under the room (on a phone held upright the room is framed in the screen above it), so the player's cat stays in sight: a row of pads each for a beat, a bass line and a melody, one loop
 at a time in each row, every loop in A minor at 120 beats a minute (`client/src/audio/mix`, CC0, listed in its
 `LICENSES.md`), played round with Web Audio and switched on the next bar so they stay in time (`djMix.ts`,
-`djMixAudio.ts`, `djMixSession.ts`, `djMixDialog.ts`). Only the player hears it. Record starts a song and Record (Stop)
+`djMixAudio.ts`, `djMixSession.ts`, `djMixDialog.ts`). Everyone in the room hears it (above), and what a cat leaves
+mixed plays on after it. Record starts a song and Record (Stop)
 again finishes it; a song ends by itself after three minutes. The more rows play, the faster the player's cat dances
-and the brighter and faster the dance floor lights up, for the player alone; the room sees the cat dance at the booth
-(the dance emote). The browser claims no score: the hub's `StartGame("mix")`, `MixLoops` (how many rows play, whenever that
+the room sees the cat dance at the booth (the dance emote). The browser claims no score: the hub's `StartGame("mix")`, `MixLoops` (how many rows play, whenever that
 changes, and again when the connection comes back and just before the end) and `FinishGame`, each only from a room
 with the booth, go through the player's `IDjMixGrain`, which times the rows on its own clock (`DjMix`): a point a
 second for each row playing over the song's first three minutes, a coin for every ten points, so at most 54 coins a song

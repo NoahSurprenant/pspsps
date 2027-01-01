@@ -1309,6 +1309,19 @@ button.drawn-button.emote-toggle { background-image: url("./art/ui/emotes.svg");
 button.drawn-button.throw-toggle { background-image: url("./art/ui/throw.svg"); }
 button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
 
+/* The club music's switch: the horn, crossed out while off, in the bar's thread. */
+button.drawn-button.bar-music::after {
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  background: var(--thread);
+  mask: url("./art/ui/hornOff.svg") center / contain no-repeat;
+}
+
+button.drawn-button.bar-music[aria-pressed="true"]::after {
+  mask-image: url("./art/ui/horn.svg");
+}
+
 /* On the drawn buttons, side by side, closer in: over none of the next one. */
 #ui button.drawn-button:focus-visible {
   outline-offset: -2px;

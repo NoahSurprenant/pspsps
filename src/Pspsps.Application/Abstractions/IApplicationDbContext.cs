@@ -44,6 +44,9 @@ public interface IApplicationDbContext
 
     DbSet<Mute> Mutes { get; }
 
+    /// <summary>What each DJ booth's room plays.</summary>
+    DbSet<ClubMusic> ClubMusic { get; }
+
     DbSet<Report> Reports { get; }
 
     /// <summary>The mushroom patches each player picked, while they grow back for them.</summary>

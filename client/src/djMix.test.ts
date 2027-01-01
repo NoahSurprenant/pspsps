@@ -4,6 +4,25 @@ import { barSeconds, clock, coveredShare, dancePace, MixDesk, mixLights, mixLoop
 const first = (row: string) => mixLoops.find((loop) => loop.row === row)?.id ?? "";
 const second = (row: string) => mixLoops.filter((loop) => loop.row === row)[1]?.id ?? "";
 
+describe("a desk on the room's bars", () => {
+  it("waits for the room's next bar, the first loop too", () => {
+    const desk = new MixDesk(0);
+    expect(desk.choose("beat-steady", 3).at).toBe(4);
+  });
+
+  it("follows what another cat put in a row, and leaves a row that has it already", () => {
+    const desk = new MixDesk(0);
+    desk.follow("bass", "bass-c", 1);
+    expect(desk.chosen("bass")).toBe("bass-c");
+    expect(desk.level(1)).toBe(0);
+    expect(desk.level(2)).toBe(1);
+    desk.follow("bass", "bass-c", 5);
+    desk.follow("bass", null, 5);
+    expect(desk.chosen("bass")).toBeNull();
+    expect(desk.level(6)).toBe(0);
+  });
+});
+
 describe("the DJ mixer's loops", () => {
   it("has a few loops in each row: beat, bass and melody", () => {
     expect(mixRows.map((row) => row.row)).toEqual(["beat", "bass", "melody"]);

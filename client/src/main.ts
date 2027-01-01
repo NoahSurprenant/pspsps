@@ -1,4 +1,4 @@
-import type { MixSession } from "./djMixSession";
+import { type MixSession, roomDecks } from "./djMixSession";
 import { appLog, startTelemetry, telemetry } from "./telemetry";
 import { FpsSampler, watchBabylonLog, watchWebGlContext } from "./telemetry/performance";
 import { debugLegend } from "./debugLegend";
@@ -29,6 +29,9 @@ import { cardFrogs, careStationOf, type CardFrog } from "./pets";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
+import { heardMusic, mixedCount } from "./clubMusic";
+import { type ClubSound, pageClubSound } from "./clubSound";
+import { musicButton } from "./musicButton";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
 import type { CatAnimation } from "./cat";
@@ -68,7 +71,7 @@ import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
 import { weatherSounds } from "./weatherSound";
-import type { HomesPage, PlotView } from "./types";
+import type { HomesPage, PlotView, ClubMusicView } from "./types";
 import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, ShopItem, SnowScreen, WorldSummary,
   BallView, GardenView,
@@ -136,6 +139,7 @@ async function makeStage(): Promise<RoomScene> {
     made.hourNow = hourClock(openedWith, navigator.webdriver);
     // And under the world's weather (?weather= to see one; clear under automation), with thunder unless automated.
     made.weatherFrom = shownWeather;
+    made.musicFrom = heard;
     made.weatherSounds = navigator.webdriver ? undefined : weatherSounds(localStorage);
   } catch (error) {
     // Nothing left behind for the next try: it makes its own engine.
@@ -270,8 +274,11 @@ function ownSpot(): { x: number; z: number } | undefined {
 }
 // The pitch's ball as last told, to know a goal when the score changes.
 let lastBall: BallView | undefined;
-// Whom the player has muted: their chat lines and bubbles never show here.
+// Whom the player has muted: their chat lines and bubbles never show here, and their music isn't played.
 const mutes = new Mutes();
+const heard = (music: ClubMusicView) => heardMusic(music, (playerId) => mutes.has(playerId));
+// The Night Club's music, heard while the cat is in a room with a DJ booth.
+const clubSound = pageClubSound(() => (room?.snapshot.music ? heard(room.snapshot.music) : undefined));
 
 // The straight walk a tap of the right button makes, without the tap and without going through a door the spot is on:
 // for the end-to-end tests, whose tap may land on a tree or a control drawn over the floor there.
@@ -324,6 +331,8 @@ declare global {
       lane(): { plots: readonly PlotView[]; waiting: number };
       /** The IDs of the players this one has muted, as this tab knows them. */
       mutes(): string[];
+      /** What of the club's music is heard here now (clubSound.ts). */
+      music(): ClubSound["heard"];
       /** How many times a room was drawn so far. */
       roomsDrawn(): number;
       /** What the bubble over a cat in the room says now, if anything. */
@@ -362,6 +371,7 @@ window.pspsps = {
   },
   lane: () => ({ plots: room?.snapshot.lane ?? [], waiting: scene?.housesWaiting ?? 0 }),
   mutes: () => mutes.list.map((muted) => muted.playerId),
+  music: () => clubSound.heard,
   bubble: (playerId) => scene?.bubbleOf(playerId),
   portrait: (outfit) => scene?.portraits.picture(outfit),
   // A dynamic import, not a top-level one: wearables.ts pulls in Babylon's mesh builders, which the sign-in screen must
@@ -424,6 +434,12 @@ const connection = new GameConnection({
   }),
   // A cat at the DJ booth put on a track: the floor lights up in it, and an open booth shows it, in place. The room is
   // told who (TrackAnnouncements: never a muted cat, another cat at most once a minute), not over an open dialog's words.
+  clubMusicChanged: (music) => onRoom((here) => {
+    here.changeMusic(music);
+    if (here.snapshot.music) scene?.playMusic(here.snapshot.music);
+    clubSound.tick();
+    if (overlay.openDialogFor?.kind === "dj-booth") openDjBooth(here, scene);
+  }),
   trackPlayed: (played) => onRoom((here) => {
     if (!here.playTrack(played)) return;
     scene?.playTrack(played.track);
@@ -1083,12 +1099,14 @@ async function pickMushrooms(view: RoomScene): Promise<void> {
  * (TrackPlayed tells everyone, this tab too).
  */
 function openDjBooth(here: Room, view: RoomScene | undefined): void {
-  overlay.showDjBooth(trackChoices(here.snapshot.track), (track) => {
+  // While loops are mixed, none of the tracks is the one playing.
+  const playing = mixedCount(here.snapshot.music) > 0 ? "mix" : here.snapshot.track;
+  overlay.showDjBooth(trackChoices(playing), (track) => {
     overlay.closeDialog();
     connection.playTrack(track).catch((error: unknown) => overlay.problem(messageOf(error)));
   }, () => {
     if (view) void openDjMixer(view);
-  });
+  }, clubSound);
 }
 
 // The DJ mixer open, if one is: told the rows playing again when the connection comes back (the server stopped its song
@@ -1127,8 +1145,9 @@ function soloBank(kind: SoloKind) {
 }
 
 /**
- * The DJ mixer, docked under the room: a song of the player's own, which only they hear. The server times the loops it
- * plays and pays for them; the room sees the cat dance at the booth, and the floor lights up to the mix for the player.
+ * The DJ mixer, docked under the room: its pads change what everyone in the room hears, from the next bar, and it stays
+ * when the cat leaves the booth. The server times the loops of a song recorded and pays for them; the room sees the cat
+ * dance at the booth.
  */
 async function openDjMixer(view: RoomScene): Promise<void> {
   const { djMixPanel } = await import("./djMixDialog");
@@ -1144,7 +1163,7 @@ async function openDjMixer(view: RoomScene): Promise<void> {
     dance: () => {
       connection.emote("dance").catch(() => undefined);
     },
-  });
+  }, roomDecks(() => room?.snapshot.music ?? undefined, () => me?.id, (row, loop) => asked(connection.clubLoop(row, loop)), () => performance.now()), musicButton(clubSound));
   djMixer = panel.session;
   overlay.showDjMixer(panel);
 }
@@ -1683,6 +1702,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
     me?.coins ?? 0,
     {
       yourCat: () => void openOwnCard(),
+      music: clubSound,
       catalogue: catalogueStand(snapshot.props) ? () => void readCatalogue() : undefined,
       // The button has the prop as its room does; the scene has it where it is drawn.
       activity: (prop) => useActivity(view.drawnProp(prop, snapshot)),
@@ -2051,6 +2071,8 @@ function applyMutes(list: MutedView[]): void {
   if (!changed) {
     return;
   }
+  // A muted cat's music goes too (an unmuted one's comes back).
+  if (room?.snapshot.music) scene?.playMusic(room.snapshot.music);
   const open = overlay.openDialogFor;
   if (open?.kind === "card" && cardShown?.playerId === open.playerId) {
     showCard(cardShown);

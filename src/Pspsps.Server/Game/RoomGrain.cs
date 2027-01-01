@@ -24,7 +24,8 @@ internal sealed partial class RoomGrain(
     Random random,
     GameMetrics metrics,
     IServiceScopeFactory scopes,
-    IRoomLibrary library) : Grain, IRoomGrain
+    IRoomLibrary library,
+    ILogger<RoomGrain> logger) : Grain, IRoomGrain
 {
     private string _key = "";
 
@@ -72,6 +73,7 @@ internal sealed partial class RoomGrain(
         }
 
         _state = new RoomState(room, _home?.OwnerId);
+        await RestoreMusic(cancellationToken);
         _doors = [.. room.Doors.Select(door => DoorView.From(door, Library))];
         // A home's door leads to the lane once there is one: to its own front yard, if its house stands there (GameHub.Lane.cs).
         if (_home is not null && HomePlot.LaneOf(Library.All).FirstOrDefault() is { } lane)
@@ -191,6 +193,7 @@ internal sealed partial class RoomGrain(
             // A room off the map is drawn alone, from this: its raised ground comes with it, as a chunk's does.
             Terraces: TerraceView.From(_state.Room.Terraces),
             Gardens: GardenViews(),
+            Music: MusicView(),
             Looks: _home is null ? Library.Looks : null);
     }
 
@@ -418,6 +421,20 @@ internal sealed partial class RoomGrain(
 
         var playing = Rule(() => _state.PlayTrack(playerId, track, time.GetUtcNow()));
         await broadcaster.TrackPlayed(_key, new TrackView(playerId, playing));
+        await MusicChanged();
+    }
+
+    public async Task PutClubLoop(Guid playerId, string row, string? loopId)
+    {
+        if (_world is not null)
+        {
+            throw new GameRuleException("There's no DJ booth here.");
+        }
+
+        if (Rule(() => _state.PutLoop(playerId, row, loopId, time.GetUtcNow())))
+        {
+            await MusicChanged();
+        }
     }
 
     public async Task Furnish(HomeView home)

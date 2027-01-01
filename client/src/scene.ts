@@ -63,6 +63,7 @@ import { activityName, MushroomPicks, patchSpot, RoomActivities, usedFrom } from
 import { Viewport } from "@babylonjs/core/Maths/math.viewport";
 import { dancePace, mixLights } from "./djMix";
 import { trackParts } from "./djTracks";
+import { mixedCount } from "./clubMusic";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { besideSpots, wayToUse } from "./approach";
 import { catalogueStandKind } from "./catalogue";
@@ -76,7 +77,7 @@ import { backWall } from "./backWall";
 import { boardsOf, followBall, onFloor, slide, type Ball, type Boards } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, HouseLook, OutfitView, PetView, PlotView, PropView, Pose, RoomSnapshot, TerraceView, ThrowView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, HouseLook, OutfitView, PetView, PlotView, PropView, Pose, RoomSnapshot, TerraceView, ThrowView, ClubMusicView } from "./types";
 import { withoutUnseen } from "./unseenFaces";
 import { walks } from "./floor";
 import { floorMesh, type FloorPoint } from "./floorShape";
@@ -219,7 +220,7 @@ export class RoomScene {
   /** The Pet Shop's rug (frogRug.ts), drawn in the shade of the player's walked frog (<ownFrog>, its colour). */
   private rugs: { parts: Part[]; mesh: Mesh | undefined }[] = [];
   private ownFrog: string | undefined;
-  // The rows playing on the player's own DJ mixer (0: not mixing), which light the floor for them alone, and how fast.
+  // The rows cats mixed that the room's DJ booth plays (0: its track), which light the floor, and how fast.
   private mixing = 0;
   private lightSpeed = 1;
   private activityClicked: (prop: PropView) => void = () => {};
@@ -296,6 +297,8 @@ export class RoomScene {
    * by main.ts; the room's own weather as it came, unless told otherwise.
    */
   weatherFrom: (live: WeatherView | null | undefined) => WeatherView = (live) => live ?? clearSkies;
+  /** The music as this player hears it (a muted cat's isn't played to them). */
+  musicFrom: (music: ClubMusicView) => ClubMusicView = (music) => music;
   /** What plays thunder (weatherSound.ts); none under automation. */
   weatherSounds: WeatherSounds | undefined;
   // The weather over the room showing, and what falls in it outdoors (none indoors).
@@ -538,19 +541,22 @@ export class RoomScene {
     if (this.litTrack() !== lit) this.relight();
   }
 
-  /**
-   * The player mixing at the DJ booth has <level> rows playing: for them alone the floor lights up brighter and faster
-   * the more there are, and their cat dances harder. None is the room's own lights and pace again.
-   */
-  mixLevel(level: number): void {
+  /** What the room's DJ booth plays, as this player hears it: its track, and the floor lit to it or to the mix. */
+  playMusic(music: ClubMusicView): void {
+    const heard = this.musicFrom(music);
     const lit = this.litTrack();
-    this.mixing = level;
-    this.lightSpeed = mixLights(level)?.speed ?? 1;
+    this.track = heard.track;
+    this.mixing = mixedCount(heard);
+    this.lightSpeed = mixLights(this.mixing)?.speed ?? 1;
     if (this.litTrack() !== lit) this.relight();
+  }
+
+  /** The player mixing at the DJ booth has <level> rows playing: their cat dances harder the more there are. */
+  mixLevel(level: number): void {
     if (this.playerId) this.cats.get(this.playerId)?.model?.setPace(dancePace(level));
   }
 
-  // The track the floor shows: the player's mix while they play one, or the room's.
+  // The track the floor shows: the mix while one plays, or the room's track.
   private litTrack(): string | null {
     return mixLights(this.mixing)?.track ?? this.track;
   }
@@ -668,8 +674,10 @@ export class RoomScene {
     this.track = room.track ?? null;
     this.floorLights = [];
     this.rugs = [];
-    this.mixing = 0;
-    this.lightSpeed = 1;
+    const music = room.music ? this.musicFrom(room.music) : undefined;
+    if (music) this.track = music.track;
+    this.mixing = mixedCount(music);
+    this.lightSpeed = mixLights(this.mixing)?.speed ?? 1;
     this.gui = AdvancedDynamicTexture.CreateFullscreenUI("ui", true, this.scene);
     // Its names and bubbles take no focus: left on, it took Tab for itself whenever the canvas had the focus (after a tap
     // on the room), and the keyboard could no longer reach the page's buttons.

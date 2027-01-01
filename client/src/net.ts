@@ -1,6 +1,7 @@
 import {
   HttpTransportType, HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection, type IHttpConnectionOptions,
 } from "@microsoft/signalr";
+import { MusicClock } from "./clubMusic";
 import type { FriendAction } from "./friends";
 import { droppedWords } from "./connectionNote";
 import { reconnectPolicy } from "./reconnect";
@@ -15,7 +16,7 @@ import type { WeatherView } from "./weather";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, HouseLook, MutedView, OutfitView, Outside, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, FlightPaidView, ForageView, HomesPage, PawFourView, PlotView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
-  PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
+  PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, ClubMusicView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -29,6 +30,8 @@ export interface GameEvents {
   /** A cat in the room threw something: it flies there, and splashes. */
   catThrew(thrown: ThrowView): void;
   /** A cat at the room's DJ booth put on a track: the dance floor lights up in it. */
+  /** What the room's DJ booth plays changed. */
+  clubMusicChanged(music: ClubMusicView): void;
   trackPlayed(track: TrackView): void;
   /** The weather over a world changed: every tab hears it, and one in that world draws it. */
   weatherChanged(worldId: string, weather: WeatherView): void;
@@ -196,6 +199,19 @@ const buildHub: HubFactory = (options, refused) => new HubConnectionBuilder()
  * context in the call's headers, which the server's hub span continues), and the connection's life is logged: up,
  * dropped and reconnecting, back, closed, and taken over by another tab.
  */
+const musicClock = new MusicClock();
+
+/** The music, with the moment on this page's clock when it was at 0. */
+function stamped(music: ClubMusicView): ClubMusicView {
+  music.origin = musicClock.read(music.at, performance.now());
+  return music;
+}
+
+/** What a refused change to the mix says: a server from before the mixing (during an update) is said plainly. */
+export function decksRefusal(error: unknown): unknown {
+  return isUnknown(error) ? new Error("Mixing for the room isn't ready yet: try again in a minute.") : error;
+}
+
 export class GameConnection {
   private hub: HubConnection;
   // Which of hubTransports the hub uses: the next is tried once if this one can't connect.
@@ -232,6 +248,7 @@ export class GameConnection {
     hub.on("CatEmoted", (emote: EmoteView) => events.catEmoted(emote));
     hub.on("CatThrew", (thrown: ThrowView) => events.catThrew(thrown));
     hub.on("TrackPlayed", (track: TrackView) => events.trackPlayed(track));
+    hub.on("ClubMusicChanged", (music: ClubMusicView) => events.clubMusicChanged(stamped(music)));
     hub.on("WeatherChanged", (worldId: string, weather: WeatherView) => events.weatherChanged(worldId, weather));
     hub.on("LaneChanged", (plots: PlotView[]) => events.laneChanged(plots));
     hub.on("GardenChanged", (garden: GardenView) => events.gardenChanged(garden));
@@ -346,6 +363,14 @@ export class GameConnection {
     return hubTracer.invoke(method, () => this.hub.invoke<T>(method, ...args));
   }
 
+  // A call a room answers. One with music says where it is in it: noted now, before the room is drawn.
+  private async arrive(method: string, ...args: unknown[]): Promise<RoomSnapshot> {
+    const room = await this.call<RoomSnapshot>(method, ...args);
+    const music = (room as RoomSnapshot | undefined)?.music;
+    if (music) stamped(music);
+    return room;
+  }
+
   /** What the server knows this tab by, once it has entered a world. */
   get knownAs(): string | undefined {
     return this.tab;
@@ -373,7 +398,7 @@ export class GameConnection {
    * Into a world the player picked: this tab is the one they play in now, and any other of theirs stops.
    */
   async enterWorld(worldId: string): Promise<RoomSnapshot> {
-    return this.entered(await this.call<RoomSnapshot>("EnterWorld", worldId));
+    return this.entered(await this.arrive("EnterWorld", worldId));
   }
 
   /**
@@ -382,7 +407,7 @@ export class GameConnection {
    */
   async returnToWorld(worldId: string): Promise<RoomSnapshot> {
     try {
-      return this.entered(await this.call<RoomSnapshot>("ReturnToWorld", worldId, this.tab ?? null));
+      return this.entered(await this.arrive("ReturnToWorld", worldId, this.tab ?? null));
     } catch (error) {
       // A server from before it, during an update: as that server has a tab come back.
       if (isUnknown(error)) return this.enterWorld(worldId);
@@ -397,8 +422,7 @@ export class GameConnection {
   async returnTo(place: Place): Promise<RoomSnapshot> {
     const { worldId, roomId, home, spot } = place;
     try {
-      return this.entered(await this.call<RoomSnapshot>(
-        "ReturnToPlace", worldId, this.tab ?? place.tab ?? null, roomId, home ?? null, spot?.x ?? null, spot?.z ?? null,
+      return this.entered(await this.arrive("ReturnToPlace", worldId, this.tab ?? place.tab ?? null, roomId, home ?? null, spot?.x ?? null, spot?.z ?? null,
       ));
     } catch (error) {
       // A server from before it, during an update: through the world's first room, as that server has a tab come back.
@@ -416,12 +440,12 @@ export class GameConnection {
   }
 
   goToRoom(roomId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoToRoom", roomId);
+    return this.arrive("GoToRoom", roomId);
   }
 
   /** Goes through a door the cat stands on, into the room it leads to. */
   goThroughDoor(doorId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoThroughDoor", doorId);
+    return this.arrive("GoThroughDoor", doorId);
   }
 
   move(x: number, z: number): Promise<void> {
@@ -669,6 +693,15 @@ export class GameConnection {
     return this.call<ForageView[]>("MushroomPicks");
   }
 
+  /** Puts <loop> into a row of the mix at the DJ booth the cat stands at (null: the row off), for the whole room. */
+  async clubLoop(row: string, loop: string | null): Promise<void> {
+    try {
+      await this.call("ClubLoop", row, loop);
+    } catch (error) {
+      throw decksRefusal(error);
+    }
+  }
+
   /** Puts on <track> at the DJ booth the cat stands at, for the whole room. */
   playTrack(track: string): Promise<void> {
     return this.call("PlayTrack", track);
@@ -802,17 +835,17 @@ export class GameConnection {
 
   /** Goes to the friend's room, in whichever world it is. */
   goToFriend(playerId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoToFriend", playerId);
+    return this.arrive("GoToFriend", playerId);
   }
 
   /** Goes into the player's own home. */
   goHome(): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoHome");
+    return this.arrive("GoHome");
   }
 
   /** Goes into another player's home, if they let this player in. */
   visitHome(ownerId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("VisitHome", ownerId);
+    return this.arrive("VisitHome", ownerId);
   }
 
   /** The homes the player may go into, with <name> in their owners' names: a page of them, from <from> on. */
@@ -822,7 +855,7 @@ export class GameConnection {
 
   /** Goes to the player's own front yard on Cat Homes Lane, or to its start while their house isn't on it. */
   goToMyYard(): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoToMyYard");
+    return this.arrive("GoToMyYard");
   }
 
   /** What the outside of the player's house can be made of, and how it looks. */

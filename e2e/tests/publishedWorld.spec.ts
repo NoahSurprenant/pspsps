@@ -81,9 +81,10 @@ test("every draft is published @publish", async ({ baseURL }) => {
   await admin(baseURL!, `/api/admin/rooms/town-square/publish?${query}`);
 });
 
-test("the open world with every draft published looks right where rooms meet, and every room is pictured @tour", async ({ page, browser, baseURL }) => {
-  // It tours and pictures every room.
-  // The tour of the seams takes about three minutes of it, a cat crossing the world at its own pace; the rest is the map, the doors and the previews.
+// Every room is toured and pictured in two halves, each on a runner of its own, as one took longer than its 20 minutes: the
+// seams between outdoor rooms (a cat crossing the world at its own pace) and every place on the map; then the rooms behind
+// doors and the editor's previews. Each writes its pictures to tour-pictures/, and tour-sheet.mjs puts the sheet together.
+for (const part of ["outdoors", "rooms"] as const) test(`the open world with every draft published looks right, and every room is pictured, ${part} @tour-${part}`, async ({ page, browser, baseURL }) => {
   test.setTimeout(1_200_000);
   const began = Date.now();
   const took = (what: string): void => console.log(`published-world: ${what} at ${Math.round((Date.now() - began) / 1000)} s`);
@@ -142,29 +143,31 @@ test("the open world with every draft published looks right where rooms meet, an
     throw new Error(`the cat did not get to (${to.x}, ${to.z}) in ten hops`);
   };
 
-  await shoot(`Arriving in ${await roomNow()}`, "arrival");
   const skipped: string[] = [];
-  // The tour turns the corners a straight walk can't cut (issue #326): the straight line between seams runs over walls,
-  // water and the grass between rooms, where a cat stops short. Each seam is aimed at a spot of its edge a cat can cross,
-  // and the nearest by walking goes next. A seam the cat cannot get to fails the test, unless it is a named wall.
-  const start = await where();
-  const ground = worldGround(drafts);
-  const grid = new WorldGrid(ground, start);
-  const aimed = seams(rooms, pathMiddles(drafts)).map((seam): Seam & { wall: boolean } => {
-    const crossable = seam.edge && crossing(ground, seam, seam.edge.along, seam.edge.half);
-    expect(!seam.edge || (crossable === undefined) === WALLS.has(seam.between), `${seam.between} is a wall exactly when it is listed as one`).toBe(true);
-    return { ...seam, ...(crossable ?? {}), wall: seam.edge !== undefined && crossable === undefined };
-  });
-  for (let left = aimed; left.length > 0;) {
-    const reach = grid.from(await where());
-    const seam = left.reduce((best, next) => (reach.lengthTo(next) < reach.lengthTo(best) ? next : best));
-    left = left.filter((other) => other !== seam);
-    const way = reach.wayTo(seam);
-    expect(way.short < 1.5 || seam.wall, `a cat can walk to ${seam.between} (it ends ${way.short.toFixed(1)} m short)`).toBe(true);
-    for (const corner of way.legs) await walkStraight(corner);
-    const caption = seam.wall ? `At the wall between ${seam.between}, pictured from beside it, in ${await roomNow()}` : `At the seam of ${seam.between}, in ${await roomNow()}`;
-    await shoot(caption, "seam");
-    took(`seam ${seam.between}`);
+  if (part === "outdoors") {
+    await shoot(`Arriving in ${await roomNow()}`, "arrival");
+    // The tour turns the corners a straight walk can't cut (issue #326): the straight line between seams runs over walls,
+    // water and the grass between rooms, where a cat stops short. Each seam is aimed at a spot of its edge a cat can cross,
+    // and the nearest by walking goes next. A seam the cat cannot get to fails the test, unless it is a named wall.
+    const start = await where();
+    const ground = worldGround(drafts);
+    const grid = new WorldGrid(ground, start);
+    const aimed = seams(rooms, pathMiddles(drafts)).map((seam): Seam & { wall: boolean } => {
+      const crossable = seam.edge && crossing(ground, seam, seam.edge.along, seam.edge.half);
+      expect(!seam.edge || (crossable === undefined) === WALLS.has(seam.between), `${seam.between} is a wall exactly when it is listed as one`).toBe(true);
+      return { ...seam, ...(crossable ?? {}), wall: seam.edge !== undefined && crossable === undefined };
+    });
+    for (let left = aimed; left.length > 0;) {
+      const reach = grid.from(await where());
+      const seam = left.reduce((best, next) => (reach.lengthTo(next) < reach.lengthTo(best) ? next : best));
+      left = left.filter((other) => other !== seam);
+      const way = reach.wayTo(seam);
+      expect(way.short < 1.5 || seam.wall, `a cat can walk to ${seam.between} (it ends ${way.short.toFixed(1)} m short)`).toBe(true);
+      for (const corner of way.legs) await walkStraight(corner);
+      const caption = seam.wall ? `At the wall between ${seam.between}, pictured from beside it, in ${await roomNow()}` : `At the seam of ${seam.between}, in ${await roomNow()}`;
+      await shoot(caption, "seam");
+      took(`seam ${seam.between}`);
+    }
   }
   // Every place on the world map, arrived at by the map: each outdoor room as a cat first sees it.
   const openMap = page.getByRole("button", { name: "World map" });
@@ -174,59 +177,63 @@ test("the open world with every draft published looks right where rooms meet, an
   const places = (await openMap.click().then(() => map.locator(".map-place[data-place]").evaluateAll((nodes) =>
     nodes.map((node) => ({ id: (node as HTMLElement).dataset.place!, room: (node as HTMLElement).dataset.room, label: node.getAttribute("aria-label") ?? "" })))));
   await page.keyboard.press("Escape");
-  for (const place of places.filter((p) => p.room && !/coming soon/i.test(p.label))) {
-    try {
-      // Asked for again when the first asking is not heard: the tour's last hop may have walked the cat onto a door, and
-      // while that room loads the game takes no other journey.
-      for (let asked = 0; ; asked++) {
-        if (!(await map.isVisible())) await openMap.click();
-        await pressOnMap(page, place.id);
-        await page.keyboard.press("Escape");
-        try {
-          await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, place.room, { timeout: 15_000 });
-          break;
-        } catch (error) {
-          if (asked === 2) throw error;
+  if (part === "outdoors") {
+    for (const place of places.filter((p) => p.room && !/coming soon/i.test(p.label))) {
+      try {
+        // Asked for again when the first asking is not heard: the tour's last hop may have walked the cat onto a door, and
+        // while that room loads the game takes no other journey.
+        for (let asked = 0; ; asked++) {
+          if (!(await map.isVisible())) await openMap.click();
+          await pressOnMap(page, place.id);
+          await page.keyboard.press("Escape");
+          try {
+            await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, place.room, { timeout: 15_000 });
+            break;
+          } catch (error) {
+            if (asked === 2) throw error;
+          }
         }
+        await shoot(`Arriving by the map in ${await roomNow()}`, "map");
+        took(`map ${place.id}`);
+        await shootFloor();
+      } catch (error) {
+        skipped.push(`map ${place.id}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
       }
-      await shoot(`Arriving by the map in ${await roomNow()}`, "map");
-      took(`map ${place.id}`);
-      await shootFloor();
-    } catch (error) {
-      skipped.push(`map ${place.id}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
   }
   // The rooms off the map, as a cat first sees them: by the map to the room outside, then through the doors. Those
   // behind a sealed door are the preview's, below.
   const sealed = sealedRooms(drafts);
   const ways = waysIn(drafts);
-  for (const way of ways.filter((w) => !w.some((id) => sealed.has(id)))) {
-    const target = way.at(-1)!;
-    try {
-      // A card or a map left open by a way that failed would cover the map button.
-      await page.keyboard.press("Escape");
-      const place = places.find((p) => p.room === way[0]);
-      if (!place) throw new Error(`${way[0]} is not on the world map`);
-      if (!(await map.isVisible())) await openMap.click();
-      await pressOnMap(page, place.id);
-      await page.keyboard.press("Escape");
-      await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, way[0], { timeout: 20_000 });
-      await page.waitForTimeout(1200);
-      for (const next of way.slice(1)) {
-        const name = await page.evaluate((id) => window.pspsps?.room()?.snapshot.rooms.find((r) => r.id === id)?.name, next);
-        if (!name) throw new Error(`no room called ${next} here`);
-        // The room's keyboard exit, not a click on the door: a door can be off screen or behind the cat in so wide a world.
-        // Two doors to one room (the Mall's escalators up) say which side each is on: either will do.
-        await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path|Through the cave|Climb|Take the stairs|Step into the booth|Ride the tube|Ride the elevator) to ${name}(, on the (left|right)|, in the middle)?$`) }).first().focus({ timeout: 10_000 });
-        await page.keyboard.press("Enter");
-        await expect(page).toHaveTitle(`${name} · pspsps`, { timeout: 30_000 });
-        await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, next, { timeout: 20_000 });
+  if (part === "rooms") {
+    for (const way of ways.filter((w) => !w.some((id) => sealed.has(id)))) {
+      const target = way.at(-1)!;
+      try {
+        // A card or a map left open by a way that failed would cover the map button.
+        await page.keyboard.press("Escape");
+        const place = places.find((p) => p.room === way[0]);
+        if (!place) throw new Error(`${way[0]} is not on the world map`);
+        if (!(await map.isVisible())) await openMap.click();
+        await pressOnMap(page, place.id);
+        await page.keyboard.press("Escape");
+        await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, way[0], { timeout: 20_000 });
         await page.waitForTimeout(1200);
+        for (const next of way.slice(1)) {
+          const name = await page.evaluate((id) => window.pspsps?.room()?.snapshot.rooms.find((r) => r.id === id)?.name, next);
+          if (!name) throw new Error(`no room called ${next} here`);
+          // The room's keyboard exit, not a click on the door: a door can be off screen or behind the cat in so wide a world.
+          // Two doors to one room (the Mall's escalators up) say which side each is on: either will do.
+          await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path|Through the cave|Climb|Take the stairs|Step into the booth|Ride the tube|Ride the elevator) to ${name}(, on the (left|right)|, in the middle)?$`) }).first().focus({ timeout: 10_000 });
+          await page.keyboard.press("Enter");
+          await expect(page).toHaveTitle(`${name} · pspsps`, { timeout: 30_000 });
+          await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, next, { timeout: 20_000 });
+          await page.waitForTimeout(1200);
+        }
+        await shoot(`Inside ${await roomNow()}`, "door");
+        took(`door ${target}`);
+      } catch (error) {
+        skipped.push(`door to ${target}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
       }
-      await shoot(`Inside ${await roomNow()}`, "door");
-      took(`door ${target}`);
-    } catch (error) {
-      skipped.push(`door to ${target}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
   }
   // An outdoor room that is part of another's place on the map (the far end of Cat Homes Lane).
@@ -240,76 +247,64 @@ test("the open world with every draft published looks right where rooms meet, an
     ...[...unpinned].map((id) => ({ url: id, name: `Preview of ${drafts.find((d) => d.id === id)?.layout.name ?? id}, which has no pin of its own on the map` })),
     ...[...sealed].map((id) => ({ url: id, name: `Preview of ${drafts.find((d) => d.id === id)?.layout.name ?? id}, sealed to the touring guest (no ninja)` })),
   ];
-  for (const preview of previews) {
-    try {
-      const { name, value } = adminCookie();
-      const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-      await context.addCookies([{ name, value, url: base }]);
-      const view = await context.newPage();
-      view.on("console", (message) => { if (message.type() === "error") console.log(`preview ${preview.url}: ${message.text()}`); });
-      // The first preview of a run loads the whole world cold: the picture waits for the room, then for it to be drawn.
-      const answered = view.waitForResponse((response) => response.url().includes("/preview?") || response.url().endsWith("/preview"), { timeout: 20_000 });
-      await view.goto(new URL(`/preview.html?room=${preview.url}`, base).toString());
-      await answered;
-      // Bare sky until the room is drawn, which takes a slow runner longer than a quick one: a picture of that is a few kilobytes.
-      await expect.poll(async () => (await view.screenshot()).length, { message: "the room is drawn", timeout: 60_000, intervals: [1000] }).toBeGreaterThan(60_000);
-      await view.waitForTimeout(3000);
-      pictures.push({ name: preview.name, png: await view.screenshot(), room: preview.url.split("&")[0], kind: "preview" });
-      await context.close();
-    } catch (error) {
-      skipped.push(`preview ${preview.url}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+  // The touring page stands still meanwhile: it would draw on the same CPUs as each preview.
+  if (part === "rooms") await holdDrawing([page], async () => {
+    for (const preview of previews) {
+      try {
+        const { name, value } = adminCookie();
+        const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+        await context.addCookies([{ name, value, url: base }]);
+        const view = await context.newPage();
+        view.on("console", (message) => { if (message.type() === "error") console.log(`preview ${preview.url}: ${message.text()}`); });
+        // The first preview of a run loads the whole world cold: the picture waits for the room, then for it to be drawn.
+        const answered = view.waitForResponse((response) => response.url().includes("/preview?") || response.url().endsWith("/preview"), { timeout: 20_000 });
+        await view.goto(new URL(`/preview.html?room=${preview.url}`, base).toString());
+        await answered;
+        // Bare sky until the room is drawn, which takes a slow runner longer than a quick one: a picture of that is a few kilobytes.
+        await expect.poll(async () => (await view.screenshot()).length, { message: "the room is drawn", timeout: 60_000, intervals: [1000] }).toBeGreaterThan(60_000);
+        await view.waitForTimeout(3000);
+        pictures.push({ name: preview.name, png: await view.screenshot(), room: preview.url.split("&")[0], kind: "preview" });
+        await context.close();
+      } catch (error) {
+        skipped.push(`preview ${preview.url}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+      }
     }
-  }
+  });
   took("every room is pictured");
   console.log(`published-world: ${pictures.length} pictures; skipped: ${skipped.join(" | ") || "none"}`);
   test.info().annotations.push(...skipped.map((description) => ({ type: "seam not reached", description })));
-  expect(pictures.length, `the arrival and at least two seams were pictured (skipped: ${skipped.join("; ")})`).toBeGreaterThanOrEqual(3);
+  if (part === "outdoors") expect(pictures.length, `the arrival and at least two seams were pictured (skipped: ${skipped.join("; ")})`).toBeGreaterThanOrEqual(3);
 
-  const missing = [...drafts.filter((d) => d.layout.place).map((d) => d.id), ...ways.map((way) => way.at(-1)!)]
+  // This half's rooms: the placed ones with a pin on the map, or the rooms off the map and those with no pin.
+  const wanted = part === "outdoors"
+    ? drafts.filter((d) => d.layout.place && !unpinned.has(d.id)).map((d) => d.id)
+    : [...unpinned, ...ways.map((way) => way.at(-1)!)];
+  const missing = wanted
     .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door" || (p.kind === "preview" && (sealed.has(id) || unpinned.has(id))))));
 
-  took("the previews");
-  await mkdir("screenshots", { recursive: true });
-  const sheet = await browser.newPage({ viewport: { width: 5900, height: 900 } });
-  try {
-    // Six across: a screenshot repeats from the top past 8192 px, which five across reached with Cat Homes Lane.
-    await sheet.setContent(`<!doctype html><html><head><style>
-      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 5864px; }
-      h1 { margin: 0 0 12px; font-size: 20px; }
-      .row { display: flex; flex-wrap: wrap; gap: 16px; }
-      figure { margin: 0; }
-      img { width: 960px; display: block; border: 2px solid #2a2230; border-radius: 6px; }
-    </style></head><body><h1>The game with every draft published: a guest cat at the seams between rooms</h1><div class="row">${pictures.map((p) =>
-      `<figure><img src="data:image/png;base64,${p.png.toString("base64")}"><figcaption>${p.name}</figcaption></figure>`).join("")
-    }</div></body></html>`);
-    // Where each frame is drawn, for the manifest: a tool cuts a room out without knowing the sheet's layout.
-    const rects = await sheet.locator("img").evaluateAll((images) => images.map((image) => {
-      const box = image.getBoundingClientRect();
-      const [x, y] = [box.x + image.clientLeft, box.y + image.clientTop];
-      return { x: Math.round(x), y: Math.round(y), w: image.clientWidth, h: image.clientHeight };
-    }));
-    await writeFile("screenshots/published-world.json", JSON.stringify(pictures.map((p, index) => ({ index, name: p.name, room: p.room, kind: p.kind, rect: rects[index] })), null, 2));
-    expect((await sheet.locator("body").boundingBox())!.height, "the sheet is short enough to be pictured whole").toBeLessThanOrEqual(8192);
-    await sheet.locator("body").screenshot({ path: "screenshots/published-world.png" });
-  } finally {
-    await sheet.close();
+  const out = `tour-pictures/${part}`;
+  await mkdir(out, { recursive: true });
+  await Promise.all(pictures.map((p, index) => writeFile(`${out}/${index}.png`, p.png)));
+  await writeFile(`${out}/part.json`, JSON.stringify(pictures.map(({ name, room, kind }, index) => ({ file: `${index}.png`, name, room, kind }))));
+  if (part === "outdoors") {
+    await mkdir("screenshots", { recursive: true });
+    const floorSheet = await browser.newPage({ viewport: { width: 3940, height: 900 } });
+    try {
+      await floorSheet.setContent(`<!doctype html><html><head><style>
+        body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 3904px; }
+        h1 { margin: 0 0 12px; font-size: 20px; }
+        .row { display: flex; flex-wrap: wrap; gap: 16px; }
+        figure { margin: 0; }
+        img { width: 960px; display: block; border: 2px solid #2a2230; border-radius: 6px; }
+      </style></head><body><h1>Where a cat walks: white is ground, orange stands in the way, yellow is walked through</h1><div class="row">${floors.map((p) =>
+        `<figure><img src="data:image/png;base64,${p.png.toString("base64")}"><figcaption>${p.name}</figcaption></figure>`).join("")
+      }</div></body></html>`);
+      await floorSheet.locator("body").screenshot({ path: "screenshots/published-world-floors.png" });
+    } finally {
+      await floorSheet.close();
+    }
   }
-  const floorSheet = await browser.newPage({ viewport: { width: 3940, height: 900 } });
-  try {
-    await floorSheet.setContent(`<!doctype html><html><head><style>
-      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 3904px; }
-      h1 { margin: 0 0 12px; font-size: 20px; }
-      .row { display: flex; flex-wrap: wrap; gap: 16px; }
-      figure { margin: 0; }
-      img { width: 960px; display: block; border: 2px solid #2a2230; border-radius: 6px; }
-    </style></head><body><h1>Where a cat walks: white is ground, orange stands in the way, yellow is walked through</h1><div class="row">${floors.map((p) =>
-      `<figure><img src="data:image/png;base64,${p.png.toString("base64")}"><figcaption>${p.name}</figcaption></figure>`).join("")
-    }</div></body></html>`);
-    await floorSheet.locator("body").screenshot({ path: "screenshots/published-world-floors.png" });
-  } finally {
-    await floorSheet.close();
-  }
-  // After the sheet is written, so a missing room still leaves the others to look at.
+  // After the pictures are written, so a missing room still leaves the others to look at.
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
 
@@ -1429,6 +1424,93 @@ test("a lost connection is said in ink that reads on the DJ booth and its mixer,
     await expect(mixer).toBeHidden();
   } finally {
     await close();
+  }
+});
+
+// The Night Club's music, as two players hear it: what one picks and mixes at the booth reaches the other on the same
+// bar, stays when the room empties and the page is loaded anew, and stays off once turned off.
+test("two cats in the Night Club hear the same music, which stays, and can be turned off", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const first = await newPlayer(browser);
+  const second = await newPlayer(browser);
+  const dj = first.page;
+  const guest = second.page;
+  const music = (page: Page) => page.evaluate(() => window.pspsps!.music());
+  const playing = (page: Page) => expect.poll(async () => (await music(page)).playing, { timeout: 30_000 }).toBe(true);
+  const rows = (page: Page, wanted: { beat: string | null; bass: string | null; melody: string | null }) =>
+    expect.poll(async () => (await music(page)).rows, { timeout: 20_000 }).toEqual(wanted);
+  const byKeys = async (page: Page, name: string | RegExp) => {
+    await page.getByRole("button", { name }).focus();
+    await page.keyboard.press("Enter");
+  };
+  const into = async (page: Page, room: string) => {
+    await byKeys(page, new RegExp(`^(Through the door|Follow the path|Take the stairs) to ${room}$`));
+    await expectRoom(page, room, 30_000);
+  };
+  const openBooth = async () => {
+    await byKeys(dj, "Play at the DJ booth");
+    const booth = dj.getByRole("dialog", { name: "DJ booth" });
+    await expect(booth).toBeVisible({ timeout: 30_000 });
+    return booth;
+  };
+  try {
+    for (const page of [dj, guest]) {
+      await enterWorld(page, "Siamese", 30_000);
+      await into(page, "Night Club");
+      await playing(page);
+      // Sound really comes out of it.
+      await expect.poll(async () => (await music(page)).level, { timeout: 20_000 }).toBeGreaterThan(0.001);
+    }
+
+    await (await openBooth()).getByRole("button", { name: "Techno" }).click();
+    for (const page of [dj, guest]) {
+      await expect.poll(async () => (await music(page)).rows.beat, { timeout: 20_000 }).toBe("beat-busy");
+    }
+    // The same place in the music for both, as near as two pages can be asked at once.
+    const places = await Promise.all([dj, guest].map((page) => page.evaluate(() => ({ at: window.pspsps!.music().seconds, wall: Date.now() / 1000 }))));
+    const [a, b] = places.map(({ at, wall }) => (((at - wall) % 64) + 64) % 64);
+    const apart = Math.abs(a! - b!);
+    expect(Math.min(apart, 64 - apart)).toBeLessThan(0.75);
+
+    await (await openBooth()).getByRole("button", { name: "Mix a song" }).click();
+    const mixer = dj.getByRole("dialog", { name: "DJ mixer" });
+    await mixer.getByRole("button", { name: "Bass: High" }).click();
+    await mixer.getByRole("button", { name: "Melody: Soft" }).click();
+    const mixed = { beat: null, bass: "bass-e", melody: "melody-triangle" };
+    await rows(guest, mixed);
+    await rows(dj, mixed);
+    // The pads and the switch fit a phone, upright and on its side.
+    for (const [width, height] of [[320, 568], [844, 390]] as const) {
+      await dj.setViewportSize({ width, height });
+      await gameFits(dj);
+    }
+    await dj.setViewportSize({ width: 1280, height: 800 });
+    await mixer.getByRole("button", { name: "Close" }).click();
+
+    // Both leave; the mix is there when they come back.
+    await into(dj, "Town Square");
+    await into(guest, "Town Square");
+    expect((await music(dj)).playing).toBe(false);
+    await into(dj, "Night Club");
+    await rows(dj, mixed);
+
+    // Loaded anew, the page is back in the club, and plays it from a key at the latest (a browser may let it before).
+    await dj.reload();
+    await expectRoom(dj, "Night Club", 45_000);
+    await dj.keyboard.press("Shift");
+    await rows(dj, mixed);
+
+    await dj.getByRole("button", { name: "Music" }).click();
+    await expect.poll(async () => (await music(dj)).playing).toBe(false);
+    await dj.reload();
+    await expectRoom(dj, "Night Club", 45_000);
+    await dj.keyboard.press("Shift");
+    await expect(dj.getByRole("button", { name: "Music" })).toHaveAttribute("aria-pressed", "false");
+    expect((await music(dj)).playing).toBe(false);
+    expect([...first.errors, ...second.errors]).toEqual([]);
+  } finally {
+    await first.close();
+    await second.close();
   }
 });
 

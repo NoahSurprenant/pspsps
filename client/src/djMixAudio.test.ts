@@ -17,7 +17,6 @@ interface FakeSource {
 function fakeContext() {
   const sources: FakeSource[] = [];
   const decoded: number[] = [];
-  let closed = false;
   const context = {
     currentTime: 0,
     destination: {},
@@ -37,12 +36,9 @@ function fakeContext() {
       return Promise.resolve({ duration: 4.2 });
     },
     resume: () => Promise.resolve(),
-    close: () => {
-      closed = true;
-      return Promise.resolve();
-    },
+    close: () => Promise.resolve(),
   };
-  return { context: context as unknown as MixContext, sources, decoded, closed: () => closed };
+  return { context: context as unknown as MixContext, sources, decoded };
 }
 
 const fetchBytes = (url: string) => Promise.resolve(new ArrayBuffer(url.length));
@@ -85,11 +81,11 @@ describe("the mixer's sound", () => {
     expect(fake.sources.map((source) => source.stopped)).toEqual([2, 4]);
   });
 
-  it("plays through an iPhone's silent switch while open, where the browser lets it, and puts it back after", () => {
+  it("plays through an iPhone's silent switch while asked, where the browser lets it, and puts it back after", () => {
     const host = { audioSession: { type: "auto" } };
-    const player = new MixPlayer(fakeContext().context, fetchBytes, host);
+    const putBack = playThroughSilentSwitch(host);
     expect(host.audioSession.type).toBe("playback");
-    player.dispose();
+    putBack();
     expect(host.audioSession.type).toBe("auto");
   });
 
@@ -97,13 +93,12 @@ describe("the mixer's sound", () => {
     expect(() => playThroughSilentSwitch({})()).not.toThrow();
   });
 
-  it("stops everything and lets the sound go when closed", async () => {
+  it("stops every row at once", async () => {
     const fake = fakeContext();
     const player = new MixPlayer(fake.context, fetchBytes);
     await player.load();
     player.play({ row: "beat", loop: "beat-busy", at: 0 }, 0);
-    player.dispose();
+    player.silence();
     expect(fake.sources[0]?.stopped).toBe(0);
-    expect(fake.closed()).toBe(true);
   });
 });

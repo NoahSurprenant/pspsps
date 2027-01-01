@@ -310,6 +310,8 @@ declare global {
       frogs(): { petId: string; walked: boolean; x: number; y: number }[];
       decorating(): { picked?: string; selected?: string } | undefined;
       mutes(): string[];
+      /** What of the club's music is heard here now (clubSound.ts). */
+      music(): { on: boolean; playing: boolean; rows: { beat: string | null; bass: string | null; melody: string | null }; seconds: number; level: number; mixed: number };
       bubble(playerId: string): string | undefined;
       portrait(outfit: Outfit): Promise<string> | undefined;
       wardrobe(): Promise<Wardrobe>;
