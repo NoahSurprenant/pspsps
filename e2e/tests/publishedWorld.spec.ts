@@ -1428,7 +1428,7 @@ test("a lost connection is said in ink that reads on the DJ booth and its mixer,
 });
 
 // The Night Club's music, as two players hear it: what one picks and mixes at the booth reaches the other on the same
-// bar, stays when the room empties and the page is loaded anew, starts again at a first key, and stays off once turned off.
+// bar, stays when the room empties and the page is loaded anew, and stays off once turned off.
 test("two cats in the Night Club hear the same music, which stays, and can be turned off", async ({ browser }) => {
   test.setTimeout(240_000);
   const first = await newPlayer(browser);
@@ -1494,10 +1494,9 @@ test("two cats in the Night Club hear the same music, which stays, and can be tu
     await into(dj, "Night Club");
     await rows(dj, mixed);
 
-    // Loaded anew, the page is back in the club and waits for a key before it makes a sound.
+    // Loaded anew, the page is back in the club, and plays it from a key at the latest (a browser may let it before).
     await dj.reload();
     await expectRoom(dj, "Night Club", 45_000);
-    expect((await music(dj)).playing).toBe(false);
     await dj.keyboard.press("Shift");
     await rows(dj, mixed);
 
