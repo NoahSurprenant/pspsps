@@ -2,6 +2,7 @@
 // gigabyte, canvases and graphics memory counted in. Travels by the world map on a screen of its size, and holds what the
 // page keeps to a budget that must not grow from trip to trip.
 import type { CDPSession, Page } from "@playwright/test";
+import { publishDrafts } from "./drafts";
 import { enterWorld, expect, test } from "./game";
 
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
@@ -90,8 +91,10 @@ async function travel(page: Page, roomId: string): Promise<void> {
   await expect.poll(() => roomShown(page), { timeout: 60_000 }).toBe(roomId);
 }
 
-test("a phone's memory doesn't grow as the cat travels by the map", async ({ page }) => {
+test("a phone's memory doesn't grow as the cat travels by the map", async ({ page, baseURL }) => {
   test.setTimeout(300_000);
+  // The island as players have it: the rooms every world starts with have one place on the map.
+  await publishDrafts(baseURL!);
   await page.addInitScript(countMemory);
   await enterWorld(page, "Calico", 60_000);
   const cdp = await page.context().newCDPSession(page);
