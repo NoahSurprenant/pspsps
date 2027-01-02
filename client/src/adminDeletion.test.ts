@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cappedText, carefulText, confirmed, deleteLabel, doomedHas, doomedWhen, friendWarnings, goesWith, keptText, losingText, planTitle,
+  cappedText, carefulText, confirmed, deleteLabel, doomedHas, doomedWhen, friendWarnings, typedCareful, goesWith, keptText, losingText, planTitle,
   type DeletionCounts, type DeletionPlan, type DoomedPlayer,
 } from "./adminDeletion";
 
@@ -12,7 +12,7 @@ const none: DeletionCounts = {
 };
 const doomed: DoomedPlayer = {
   playerId: "0192f000-0000-7000-8000-000000000001", displayName: "Whiskers", createdAt: "2026-12-01T10:00:00Z", lastSeen: null,
-  logins: [], coins: 0, items: 0, furniture: 0, pets: 0, friends: [], houseOnTheLane: false, care: [],
+  logins: [], coins: 0, items: 0, furniture: 0, pets: 0, friends: [], houseOnTheLane: false, savedGames: 0, mushroomPicks: 0, mutes: 0, reportsFiled: 0, care: [],
 };
 const plan: DeletionPlan = { matched: 1, players: [doomed], spared: [], counts: none, token: "t", careful: 0 };
 
@@ -42,6 +42,8 @@ describe("deleting players", () => {
     expect(doomedWhen(doomed, utc)).toBe("made 1 Dec 2026, 10:00 · last seen not known yet · guest");
     expect(doomedHas(doomed)).toBe("0 coins · nothing bought");
     expect(doomedHas({ ...doomed, coins: 3, items: 1, pets: 1, houseOnTheLane: true })).toBe("3 coins · 1 thing · 1 frog · a house on the lane");
+    expect(doomedHas({ ...doomed, savedGames: 1, mushroomPicks: 2, mutes: 1, reportsFiled: 3 }))
+      .toBe("0 coins · nothing bought · 1 saved game · 2 picked mushrooms · 1 mute · 3 reports filed");
   });
 
   it("names a cat's friends, and who of them stays", () => {
@@ -52,6 +54,12 @@ describe("deleting players", () => {
     const both = { ...doomed, friends: [friend("Felix", false, false), friend("Tom", false, true)] };
     expect(losingText({ ...plan, players: [both, both] })).toBe("Cats who stay will lose a friend or a request: Felix.");
     expect(losingText(plan)).toBe("");
+  });
+
+  it("sends the number that was typed, not the one asked for", () => {
+    expect(typedCareful(" 2 ")).toBe(2);
+    expect(typedCareful("")).toBe(0);
+    expect(typedCareful("two")).toBe(0);
   });
 
   it("wants the number typed before cats who own things go", () => {

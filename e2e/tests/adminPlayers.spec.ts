@@ -13,13 +13,14 @@ test("an admin sorts the players, sees who would go, and deletes them", async ({
   await second.hub.invoke("AcceptFriend", first.id);
   await first.hub.stop();
   await second.hub.stop();
-  // A third cat's own browser, left open.
+  // A third cat's own browser: closed while it is deleted (an open tab keeps its cat), and back after.
   const theirs = await browser.newContext({ extraHTTPHeaders: { "X-Forwarded-For": network } });
   try {
     const other = await theirs.newPage();
     await other.goto("/");
     await other.getByRole("button", { name: "Play as a guest" }).click();
     await expect(other.getByRole("button", { name: /^Tabby · / })).toBeVisible();
+    await other.goto("about:blank");
 
     await signInAsAdmin(page.context(), url);
     await page.goto("/admin");
@@ -49,7 +50,8 @@ test("an admin sorts the players, sees who would go, and deletes them", async ({
     await expect(page.locator("#status")).toHaveText("3 cats deleted.");
     await expect(rows).toHaveCount(0);
     // Their browser finds itself signed out, and starts afresh.
-    await expect(other.getByRole("button", { name: "Play as a guest" })).toBeVisible({ timeout: 30_000 });
+    await other.goto("/");
+    await expect(other.getByRole("button", { name: "Play as a guest" })).toBeVisible();
   } finally {
     await theirs.close();
   }

@@ -1,11 +1,14 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 using Pspsps.Application.Moderation;
 using Pspsps.Application.Players;
+using Orleans;
 using Pspsps.Domain;
 using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Friends;
@@ -277,6 +280,268 @@ public sealed class PlayerDeletionTests
         using var unsure = await PostAsync(admin, Delete, new DeletionView([felix, tom, alone], Token: plan.Token));
         Assert.That(unsure.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(await ExistsAsync(felix), Is.True);
+    }
+
+    [TestCase(false, TestName = "AFirstBanGivenAsTheyAreDeleted_Holds")]
+    [TestCase(true, TestName = "ABanOnACatWarnedBefore_GivenAsTheyAreDeleted_Holds")]
+    public async Task ABanGivenAsTheyAreDeleted_Holds(bool warned)
+    {
+        var (me, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var id = await SeedAsync("Made Up");
+        if (warned)
+        {
+            using var warning = await PostAsync(admin, $"/api/admin/players/{id}/moderate", new ModerateRequestView("warn", "Be nice", null));
+            warning.EnsureSuccessStatusCode();
+        }
+
+        var plan = await PreviewAsync(admin, new DeletionView([id]));
+        await using var connection = new NpgsqlConnection(PostgresFixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var banning = await connection.BeginTransactionAsync();
+        var sql = warned
+            ? "UPDATE player_moderation SET ban_reason = 'Spam', banned_at = now(), banned_by = @by WHERE player_id = @id"
+            : "INSERT INTO player_moderation (player_id, ban_reason, banned_at, banned_by, version) VALUES (@id, 'Spam', now(), @by, 1)";
+        await using (var ban = new NpgsqlCommand(sql, connection, banning))
+        {
+            ban.Parameters.AddWithValue("id", id);
+            ban.Parameters.AddWithValue("by", me);
+            await ban.ExecuteNonQueryAsync();
+        }
+
+        var deleting = PostAsync(admin, Delete, new DeletionView([id], Token: plan.Token, Careful: plan.Careful));
+        await WaitingOnALockAsync(deleting);
+        await banning.CommitAsync();
+        using var response = await deleting;
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        Assert.That(await ExistsAsync(id), Is.True);
+    }
+
+    // Until a statement waits for the ban's rows, or <request> is over without waiting.
+    private static async Task WaitingOnALockAsync(Task request)
+    {
+        await using var connection = new NpgsqlConnection(PostgresFixture.ConnectionString);
+        await connection.OpenAsync();
+        for (var tries = 0; tries < 200 && !request.IsCompleted; tries++)
+        {
+            if (await CountAsync(connection, "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'") > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(50);
+        }
+
+        Assert.Fail("the delete didn't wait for the ban");
+    }
+
+    [Test]
+    public async Task ADeleteSavedBeforeTheConnectionDropped_IsStillToldAsDeleted()
+    {
+        var (me, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var id = await SeedAsync("Made Up");
+        var selection = new DeletionSelection([id], new PlayerSearch());
+        var dropped = new DropsAfterCommit();
+        await using var db = new PspspsDbContext(new DbContextOptionsBuilder<PspspsDbContext>()
+            .UseNpgsql(PostgresFixture.ConnectionString, npgsql => npgsql.EnableRetryOnFailure())
+            .UseSnakeCaseNamingConvention().AddInterceptors(dropped).Options);
+        var deletion = new PlayerDeletion(db, Game.Get<IAdmins>(), TimeProvider.System, Game.Get<IOpenTabs>());
+        var plan = await deletion.PlanAsync(me, selection, CancellationToken.None);
+
+        var result = await deletion.DeleteAsync(me, selection, plan.Token, plan.Careful, CancellationToken.None);
+
+        Assert.That((dropped.Dropped, result.Outcome), Is.EqualTo((true, DeletionOutcome.Deleted)));
+        Assert.That(result.Plan.Players.Select(p => p.PlayerId), Is.EqualTo(new[] { id }), "so that the game is told");
+        Assert.That(await ExistsAsync(id), Is.False);
+    }
+
+    // The connection drops once, after the database has kept the transaction and before the server hears of it.
+    private sealed class DropsAfterCommit : DbTransactionInterceptor
+    {
+        public bool Dropped { get; private set; }
+
+        public override Task TransactionCommittedAsync(
+            DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+        {
+            if (Dropped)
+            {
+                return Task.CompletedTask;
+            }
+
+            Dropped = true;
+            throw new NpgsqlException("The connection dropped.", new IOException());
+        }
+    }
+
+    [Test]
+    public async Task OnlyTheOldestFiveHundredGoAtOnce_AndMoreTickedIsSaidSo()
+    {
+        var (_, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var family = "Mx" + Guid.NewGuid().ToString("N")[..8];
+        var at = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+        var players = Enumerable.Range(0, DeletionSelection.MostAtOnce + 2)
+            .Select(i => Player.CreateGuest($"{family} {i}", FurColor.Grey, at.AddMinutes(i)))
+            .ToList();
+        var db = Game.Get<PspspsDbContext>();
+        db.Players.AddRange(players);
+        await db.SaveChangesAsync();
+
+        var plan = await PreviewAsync(admin, new DeletionView(Text: family));
+        using var tooMany = await PostAsync(admin, Preview, new DeletionView([.. players.Select(p => p.Id)]));
+
+        Assert.That(plan.Matched, Is.EqualTo(players.Count));
+        Assert.That(plan.Players.Select(p => p.PlayerId), Is.EqualTo(players.Take(DeletionSelection.MostAtOnce).Select(p => p.Id)));
+        Assert.That(tooMany.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(await tooMany.Content.ReadAsStringAsync(), Does.Contain("At most 500 go at once"));
+
+        using var done = await PostAsync(admin, Delete, new DeletionView(Text: family, Token: plan.Token));
+        Assert.That(done.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var ids = players.Select(p => p.Id).ToList();
+        Assert.That(
+            await Game.Get<PspspsDbContext>().Players.Where(p => ids.Contains(p.Id)).Select(p => p.Id).ToListAsync(),
+            Is.EquivalentTo(ids.Skip(DeletionSelection.MostAtOnce)));
+    }
+
+    [Test]
+    public async Task ACatWithTheGameOpen_Stays_EvenOutsideAnyWorld_AndSoDoesABannedOne()
+    {
+        var (_, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var (open, hub) = await Game.ConnectGuestAsync();
+        await using var _ = hub;
+        // Answered only once the connection is in.
+        await hub.InvokeAsync<object>("GetMutes");
+        var banned = await SeedAsync("Made Up");
+        using (var ban = await PostAsync(admin, $"/api/admin/players/{banned}/moderate", new ModerateRequestView("ban", "Spam", "24h")))
+        {
+            ban.EnsureSuccessStatusCode();
+        }
+
+        var plan = await PreviewAsync(admin, new DeletionView([open.Id, banned]));
+
+        Assert.That(plan.Players, Is.Empty);
+        Assert.That(plan.Spared.Select(s => s.PlayerId), Is.EquivalentTo(new[] { open.Id, banned }));
+        Assert.That(plan.Spared.Single(s => s.PlayerId == open.Id).Why, Is.EqualTo("Has the game open."));
+    }
+
+    [Test]
+    public async Task ATabIsCounted_UntilItCloses_OrNothingRenewsIt()
+    {
+        var tabs = Game.Get<IGrainFactory>().GetGrain<IPlayerTabsGrain>(Guid.NewGuid());
+        await tabs.Open("one");
+        await tabs.Open("two");
+        await tabs.Close("one");
+        Assert.That(await tabs.AnyOpen(), Is.True);
+
+        Game.GrainClock.Advance(SessionLease.RenewEvery);
+        await tabs.Open("two");
+        Game.GrainClock.Advance(SessionLease.Duration);
+        Assert.That(await tabs.AnyOpen(), Is.True, "renewed");
+        Game.GrainClock.Advance(TimeSpan.FromSeconds(1));
+        Assert.That(await tabs.AnyOpen(), Is.False, "its pod is gone");
+    }
+
+    [Test]
+    public async Task DeletedCatsTabsAreClosed_AndFriendsWhoStayAreTold()
+    {
+        var (_, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var (friend, friendHub) = await Game.ConnectGuestAsync();
+        await using var staying = friendHub;
+        var told = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        friendHub.On<Guid>("FriendsChanged", _ => told.TrySetResult());
+        await friendHub.InvokeAsync<object>("GetMutes");
+        var gone = await SeedAsync("Made Up");
+        await BefriendAsync(gone, friend.Id, "Accepted");
+        var plan = await PreviewAsync(admin, new DeletionView([gone]));
+
+        using var done = await PostAsync(admin, Delete, new DeletionView([gone], Token: plan.Token, Careful: 1));
+        done.EnsureSuccessStatusCode();
+        await told.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // A tab that got in as its cat was deleted is closed too.
+        var (late, lateHub) = await Game.ConnectGuestAsync();
+        await using var closing = lateHub;
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        lateHub.Closed += _ =>
+        {
+            closed.TrySetResult();
+            return Task.CompletedTask;
+        };
+        await lateHub.InvokeAsync<object>("GetMutes");
+        await Game.Get<IModerationEffects>().DeletedAsync([late.Id], [], []);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(15));
+    }
+
+    [Test]
+    public async Task TheOnlineFilter_DeletesNobody()
+    {
+        var (_, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var (playing, hub) = await Game.ConnectGuestAsync();
+        await using var _ = hub;
+        await hub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+
+        var plan = await PreviewAsync(admin, new DeletionView(Filter: PlayerFilter.Online));
+
+        Assert.That(plan.Players, Is.Empty);
+        Assert.That(plan.Spared.Select(s => s.PlayerId), Does.Contain(playing.Id));
+    }
+
+    [Test]
+    public async Task AGuestMadeToday_IsNoThrowaway()
+    {
+        var (_, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var family = "Td" + Guid.NewGuid().ToString("N")[..8];
+        await SeedAsync($"{family} new");
+
+        var nothing = await PreviewAsync(admin, new DeletionView(Text: family, Filter: PlayerFilter.NothingYet));
+        var thrown = await PreviewAsync(admin, new DeletionView(Text: family, Filter: PlayerFilter.Throwaways));
+        using var response = await PostAsync(admin, "/api/admin/players/search", new PlayerSearchView(family));
+        var listed = (await response.Content.ReadFromJsonAsync<PlayerPageView>(JsonOptions.Web))!.Players.Single();
+
+        Assert.That((nothing.Matched, thrown.Matched, listed.OneVisit), Is.EqualTo((1, 0, false)));
+    }
+
+    [TestCase("saved game", "has a saved game")]
+    [TestCase("mushroom", "has picked mushrooms")]
+    [TestCase("lane house", "has a house on the lane")]
+    [TestCase("mutes", "muted someone")]
+    [TestCase("muted", "was muted by someone")]
+    [TestCase("report", "filed reports")]
+    public async Task ThisIsSomething_ShownOnTheCat(string thing, string why)
+    {
+        var (me, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var family = "Sm" + Guid.NewGuid().ToString("N")[..8];
+        var id = await SeedAsync(family);
+        var db = Game.Get<PspspsDbContext>();
+        var now = DateTimeOffset.UtcNow;
+        var plot = id.ToString("N")[^8..];
+        await (thing switch
+        {
+            "saved game" => db.Database.ExecuteSqlAsync(
+                $"INSERT INTO kept_games (player_id, kind, started_at, scored) VALUES ({id}, 'cart#1', {now}, 0)"),
+            "mushroom" => db.Database.ExecuteSqlAsync(
+                $"INSERT INTO mushroom_picks (player_id, room_id, spot_x, spot_z, picked_at, grows_back_at) VALUES ({id}, 'town-square', 1, 1, {now}, {now})"),
+            "lane house" => db.Database.ExecuteSqlAsync(
+                $"INSERT INTO lane_plots (plot_id, owner_id, given_at, last_seen) VALUES ({plot}, {id}, {now}, {now})"),
+            "mutes" => db.Database.ExecuteSqlAsync($"INSERT INTO mutes (muter_id, muted_id, muted_at) VALUES ({id}, {me}, {now})"),
+            "muted" => db.Database.ExecuteSqlAsync($"INSERT INTO mutes (muter_id, muted_id, muted_at) VALUES ({me}, {id}, {now})"),
+            _ => db.Database.ExecuteSqlAsync(
+                $@"INSERT INTO reports (id, reporter_id, reported_id, reported_name, reason, world_id, room, filed_at, status)
+                   VALUES ({Guid.NewGuid()}, {id}, {me}, 'Made Up', 'MeanChat', 'tabby', 'town-square', {now}, 'Open')"),
+        });
+
+        var plan = await PreviewAsync(admin, new DeletionView(Text: family));
+        var nothing = await PreviewAsync(admin, new DeletionView(Text: family, Filter: PlayerFilter.NothingYet));
+
+        Assert.That(plan.Players.Single().Care, Is.EqualTo(new[] { why }));
+        Assert.That(nothing.Matched, Is.Zero);
     }
 
     private static Task<int> BefriendAsync(Guid asking, Guid asked, string status)
