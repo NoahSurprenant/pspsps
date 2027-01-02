@@ -499,7 +499,10 @@ public sealed class PlayerDeletionTests
         var (_, asAdmin) = await AdminAsync();
         using var admin = asAdmin;
         var family = "Td" + Guid.NewGuid().ToString("N")[..8];
-        await SeedAsync($"{family} new");
+        // Made now by the clock the list reads, which other tests move on.
+        var db = Game.Get<PspspsDbContext>();
+        db.Players.Add(Player.CreateGuest($"{family} new", FurColor.Grey, Game.ModerationTime.GetUtcNow()));
+        await db.SaveChangesAsync();
 
         var nothing = await PreviewAsync(admin, new DeletionView(Text: family, Filter: PlayerFilter.NothingYet));
         var thrown = await PreviewAsync(admin, new DeletionView(Text: family, Filter: PlayerFilter.Throwaways));
