@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { publishDrafts } from "./drafts";
-import { adminCookie, enterWorld, expect, expectRoom, hubGuest, newPlayer, pressOnMap, test } from "./game";
+import { adminCookie, enterWorld, expect, expectRoom, holdDrawing, hubGuest, newPlayer, pressOnMap, test } from "./game";
 
 // Cat Homes Lane as ContentDrafts.json lays it out, published, as a player finds it.
 
@@ -41,7 +41,8 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
   const me = await enterWorld(page, "Tabby");
   const tom = await newPlayer(browser);
   try {
-    await enterWorld(tom.page, "Tabby");
+    // The first page stands still while the second builds its room: drawing together, the second can stall past its wait.
+    await holdDrawing([page], () => enterWorld(tom.page, "Tabby"));
     const drawn = await tom.page.evaluate(() => window.pspsps?.roomsDrawn());
     await expect.poll(async () => (await plotOf(tom.page, me))?.lit, { message: "its house is up, its lights on, for the others", timeout: 60_000 }).toBe(true);
     await page.getByRole("button", { name: "World map" }).click();
