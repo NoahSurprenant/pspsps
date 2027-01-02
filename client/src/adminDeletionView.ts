@@ -2,7 +2,7 @@
 
 import { button, messageOf } from "./adminParts";
 import {
-  cappedText, carefulText, confirmed, doomedHas, doomedWhen, friendWarnings, goesWith, keptText, losingText, planTitle,
+  cappedText, carefulText, confirmed, doomedHas, doomedWhen, friendWarnings, goesWith, keptText, losingText, planTitle, typedCareful,
   type DeletionPlan, type DoomedPlayer, type Selection,
 } from "./adminDeletion";
 import { count } from "./adminPlayers";
@@ -77,7 +77,7 @@ function contents(
   typed.autocomplete = "off";
   const careful = el("label", { text: carefulText(plan.careful) });
   careful.htmlFor = typed.id;
-  const go = button(`Delete ${count(plan.players.length, "cat")} for good`, () => remove(plan.careful, go), "danger");
+  const go = button(`Delete ${count(plan.players.length, "cat")} for good`, () => remove(typedCareful(typed.value), go), "danger");
   go.disabled = !confirmed(plan, "");
   typed.addEventListener("input", () => (go.disabled = !confirmed(plan, typed.value)));
   return [

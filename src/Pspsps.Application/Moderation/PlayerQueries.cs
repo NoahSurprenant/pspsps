@@ -20,8 +20,11 @@ internal static class PlayerQueries
     public static readonly IReadOnlyList<string> BornWith =
         [.. Enum.GetValues<FurColor>().Select(fur => ShopCatalog.FurOf(fur).Id), ShopCatalog.StarterFurniture];
 
-    public static bool CameOnce(DateTimeOffset createdAt, DateTimeOffset? lastSeen) =>
-        lastSeen is null || lastSeen < createdAt + OneVisitWithin;
+    /// <summary>How old a cat must be before it is said never to have come back: one made today may yet.</summary>
+    public static readonly TimeSpan CameBackWithin = TimeSpan.FromDays(1);
+
+    public static bool CameOnce(DateTimeOffset createdAt, DateTimeOffset? lastSeen, DateTimeOffset now) =>
+        createdAt < now - CameBackWithin && (lastSeen is null || lastSeen < createdAt + OneVisitWithin);
 
     public static IQueryable<Player> Found(IApplicationDbContext db, PlayerSearch search, DateTimeOffset now) =>
         Matching(db, Filtered(db, db.Players.AsNoTracking(), search, now), search, now);
@@ -61,7 +64,11 @@ internal static class PlayerQueries
             && !db.Friendships.Any(f => f.FirstPlayerId == p.Id || f.SecondPlayerId == p.Id)
             && !db.Homes.Any(h => h.OwnerId == p.Id && (h.OwnLook != null || h.Furniture.Any()))
             && !db.Moderation.Any(m => m.PlayerId == p.Id)
-            && !db.Reports.Any(r => r.ReportedId == p.Id);
+            && !db.Reports.Any(r => r.ReportedId == p.Id || r.ReporterId == p.Id)
+            && !db.KeptGames.Any(g => g.PlayerId == p.Id)
+            && !db.MushroomPicks.Any(m => m.PlayerId == p.Id)
+            && !db.LanePlots.Any(l => l.OwnerId == p.Id)
+            && !db.Mutes.Any(m => m.MuterId == p.Id || m.MutedId == p.Id);
     }
 
     private static IQueryable<Player> Filtered(
@@ -69,6 +76,7 @@ internal static class PlayerQueries
     {
         var online = search.Online;
         var oneVisit = OneVisitWithin;
+        var madeBefore = now - CameBackWithin;
         return search.Filter switch
         {
             PlayerFilter.Online => players.Where(p => online.Contains(p.Id)),
@@ -80,7 +88,7 @@ internal static class PlayerQueries
                 .Select(m => m.PlayerId).Contains(p.Id)),
             PlayerFilter.NothingYet => players.Where(HasNothing(db)),
             PlayerFilter.Throwaways => players.Where(HasNothing(db))
-                .Where(p => p.LastSeen == null || p.LastSeen < p.CreatedAt + oneVisit),
+                .Where(p => p.CreatedAt < madeBefore && (p.LastSeen == null || p.LastSeen < p.CreatedAt + oneVisit)),
             PlayerFilter.WithFriends => players.Where(p => db.Friendships.Any(f => f.FirstPlayerId == p.Id || f.SecondPlayerId == p.Id)),
             _ => players,
         };

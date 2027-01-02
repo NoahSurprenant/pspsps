@@ -16,7 +16,8 @@ namespace Pspsps.Application.Moderation;
 /// network bans, which outlive the cat. A banned or muted cat isn't deleted at all, so deleting is no way out of either.
 /// </summary>
 internal sealed class PlayerDeletion(
-    IApplicationDbContext db, IAdmins admins, [FromKeyedServices(ModerationClock.Key)] TimeProvider time) : IPlayerDeletion
+    IApplicationDbContext db, IAdmins admins, [FromKeyedServices(ModerationClock.Key)] TimeProvider time, IOpenTabs tabs)
+    : IPlayerDeletion
 {
     public Task<DeletionPlan> PlanAsync(Guid adminId, DeletionSelection selection, CancellationToken cancellationToken)
     {
@@ -33,11 +34,17 @@ internal sealed class PlayerDeletion(
         DeletionResult? result = null;
         await db.InTransactionAsync(async ct =>
         {
+            // Run again after a dropped connection: the delete may have been saved already, and must be told as done.
+            if (result is { Outcome: DeletionOutcome.Deleted } done && await IsGoneAsync(done.Plan, ct))
+            {
+                return;
+            }
+
             var plan = await PlanForAsync(admin, selection, ct);
             var ids = plan.Players.Select(p => p.PlayerId).ToList();
-            // Holds their rows (an update that changes nothing) until this is done, and looks again.
-            await db.Players.Where(p => ids.Contains(p.Id))
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Coins, p => p.Coins), ct);
+            // Holds their rows and their standing until this is done, so nothing is given to them meanwhile (a ban, say),
+            // and looks again: at what was given just before.
+            await db.LockPlayersAsync(ids, ct);
             plan = await PlanForAsync(admin, selection, ct);
             if (plan.Token != token)
             {
@@ -54,6 +61,12 @@ internal sealed class PlayerDeletion(
             result = await RemoveAsync(plan, ct);
         }, cancellationToken);
         return result!;
+    }
+
+    private async Task<bool> IsGoneAsync(DeletionPlan plan, CancellationToken cancellationToken)
+    {
+        var ids = plan.Players.Select(p => p.PlayerId).ToList();
+        return !await db.Players.AnyAsync(p => ids.Contains(p.Id), cancellationToken);
     }
 
     private async Task<DeletionResult> RemoveAsync(DeletionPlan plan, CancellationToken cancellationToken)
@@ -108,6 +121,7 @@ internal sealed class PlayerDeletion(
             .Select(m => m.PlayerId)
             .ToListAsync(cancellationToken);
         var online = selection.Search.Online;
+        var open = await tabs.AmongAsync(found, cancellationToken);
 
         string? Why(Guid id)
         {
@@ -124,6 +138,11 @@ internal sealed class PlayerDeletion(
             if (online.Contains(id))
             {
                 return "Playing now.";
+            }
+
+            if (open.Contains(id))
+            {
+                return "Has the game open.";
             }
 
             return sanctioned.Contains(id) ? "Banned or muted now: lift it first, if you mean to." : null;
@@ -160,6 +179,11 @@ internal sealed class PlayerDeletion(
                 Furniture = db.Homes.Where(h => h.OwnerId == p.Id).SelectMany(h => h.Furniture).Count(),
                 Painted = db.Homes.Any(h => h.OwnerId == p.Id && h.OwnLook != null),
                 Plot = db.LanePlots.Any(l => l.OwnerId == p.Id),
+                SavedGames = db.KeptGames.Count(g => g.PlayerId == p.Id),
+                Picks = db.MushroomPicks.Count(m => m.PlayerId == p.Id),
+                Muted = db.Mutes.Count(m => m.MuterId == p.Id),
+                MutedBy = db.Mutes.Count(m => m.MutedId == p.Id),
+                Filed = db.Reports.Count(r => r.ReporterId == p.Id),
                 History = db.Moderation.Any(m => m.PlayerId == p.Id) || db.Reports.Any(r => r.ReportedId == p.Id),
             })
             .ToListAsync(cancellationToken);
@@ -177,10 +201,16 @@ internal sealed class PlayerDeletion(
                     (p.Furniture > 0 || p.Painted, "made a home"),
                     (p.Won, "has won at games"),
                     (p.History, "has reports or moderation history"),
+                    (p.Plot, "has a house on the lane"),
+                    (p.SavedGames > 0, "has a saved game"),
+                    (p.Picks > 0, "has picked mushrooms"),
+                    (p.Muted > 0, "muted someone"),
+                    (p.MutedBy > 0, "was muted by someone"),
+                    (p.Filed > 0, "filed reports"),
                 ];
                 return new DoomedPlayer(
                     p.Id, p.DisplayName, p.CreatedAt, p.LastSeen, [.. logins[p.Id]], p.Coins, p.Items, p.Furniture, p.Pets, [.. friends[p.Id]],
-                    p.Plot, [.. reasons.Where(r => r.Is).Select(r => r.Why)]);
+                    p.Plot, p.SavedGames, p.Picks, p.Muted + p.MutedBy, p.Filed, [.. reasons.Where(r => r.Is).Select(r => r.Why)]);
             }),
         ];
     }

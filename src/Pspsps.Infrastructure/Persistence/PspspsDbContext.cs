@@ -74,6 +74,16 @@ public sealed class PspspsDbContext(DbContextOptions<PspspsDbContext> options)
             await transaction.CommitAsync(ct);
         }, cancellationToken);
 
+    // FOR UPDATE, not what an update takes: that would let a new row keyed by the player (a first ban) in meanwhile. In the
+    // IDs' order, so two of these never wait for each other.
+    public async Task LockPlayersAsync(IReadOnlyList<Guid> playerIds, CancellationToken cancellationToken)
+    {
+        var ids = playerIds.ToArray();
+        await Database.ExecuteSqlAsync($"SELECT 1 FROM players WHERE id = ANY({ids}) ORDER BY id FOR UPDATE", cancellationToken);
+        await Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM player_moderation WHERE player_id = ANY({ids}) ORDER BY player_id FOR UPDATE", cancellationToken);
+    }
+
     public bool IsUniqueViolation(DbUpdateException exception) =>
         exception?.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 

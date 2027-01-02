@@ -180,7 +180,7 @@ internal sealed class PlayerDirectory(
                     warnings.GetValueOrDefault(r.Id))
                 {
                     Coins = r.Coins,
-                    OneVisit = PlayerQueries.CameOnce(r.CreatedAt, r.LastSeen),
+                    OneVisit = PlayerQueries.CameOnce(r.CreatedAt, r.LastSeen, now),
                     Friends = friends[r.Id].Count(s => s == FriendshipStatus.Accepted),
                     Requests = friends[r.Id].Count(s => s != FriendshipStatus.Accepted),
                 };

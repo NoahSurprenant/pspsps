@@ -84,6 +84,12 @@ public interface IApplicationDbContext
     /// </summary>
     Task InTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Holds these players' rows, and their moderation's, until the transaction ends: others can neither change them nor add
+    /// what points at them.
+    /// </summary>
+    Task LockPlayersAsync(IReadOnlyList<Guid> playerIds, CancellationToken cancellationToken);
+
     /// <summary>Whether a save failed because a row with the same unique key is already there (another request won).</summary>
     bool IsUniqueViolation(DbUpdateException exception);
 

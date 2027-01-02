@@ -35,7 +35,7 @@ public enum PlayerFilter
     /// <summary>Guests with nothing of their own: no coins, nothing bought or won, no frog, friend or history.</summary>
     NothingYet,
 
-    /// <summary>Of <see cref="NothingYet"/>, those not seen again after the hour they were made in.</summary>
+    /// <summary>Of <see cref="NothingYet"/>, those made over a day ago and not seen again after the hour they were made in.</summary>
     Throwaways,
 
     /// <summary>With a friend, or a request either way.</summary>
@@ -94,7 +94,7 @@ public sealed record PlayerLine(
     /// <summary>A guest with nothing of their own (<see cref="PlayerFilter.NothingYet"/>).</summary>
     public bool HasNothing { get; init; }
 
-    /// <summary>Not seen again after the hour they were made in.</summary>
+    /// <summary>Made over a day ago, and not seen again after the hour they were made in.</summary>
     public bool OneVisit { get; init; }
 
     public int Friends { get; init; }

@@ -302,7 +302,9 @@ public sealed class PlayerDeletionTests
         var sql = warned
             ? "UPDATE player_moderation SET ban_reason = 'Spam', banned_at = now(), banned_by = @by WHERE player_id = @id"
             : "INSERT INTO player_moderation (player_id, ban_reason, banned_at, banned_by, version) VALUES (@id, 'Spam', now(), @by, 1)";
+#pragma warning disable CA2100 // the test's own words
         await using (var ban = new NpgsqlCommand(sql, connection, banning))
+#pragma warning restore CA2100
         {
             ban.Parameters.AddWithValue("id", id);
             ban.Parameters.AddWithValue("by", me);
@@ -527,7 +529,7 @@ public sealed class PlayerDeletionTests
             "saved game" => db.Database.ExecuteSqlAsync(
                 $"INSERT INTO kept_games (player_id, kind, started_at, scored) VALUES ({id}, 'cart#1', {now}, 0)"),
             "mushroom" => db.Database.ExecuteSqlAsync(
-                $"INSERT INTO mushroom_picks (player_id, room_id, spot_x, spot_z, picked_at, grows_back_at) VALUES ({id}, 'town-square', 1, 1, {now}, {now})"),
+                $"INSERT INTO mushroom_picks (player_id, room_id, spot_x, spot_z, grows_back_at) VALUES ({id}, 'town-square', 1, 1, {now})"),
             "lane house" => db.Database.ExecuteSqlAsync(
                 $"INSERT INTO lane_plots (plot_id, owner_id, given_at, last_seen) VALUES ({plot}, {id}, {now}, {now})"),
             "mutes" => db.Database.ExecuteSqlAsync($"INSERT INTO mutes (muter_id, muted_id, muted_at) VALUES ({id}, {me}, {now})"),

@@ -31,10 +31,11 @@ What the server keeps about who plays and where from, and who sees it: the game'
   first 8 hex digits of the hash, never the address.
 - **Deleting a cat.** An admin can delete players for good. With the cat go its logins, addresses, home and furniture, place
   on the lane, frogs, friendships and requests, mutes by and of it, moderation history, reports about it, picked mushrooms,
-  saved games and everything on the cat itself; club music forgets that it put it on. Kept: reports it filed about other cats
-  (with what was said in them) for the admins to review, a ban on a network until it ends, what the server's logs recorded
-  (the deletion itself is logged by player ID), and any backups of the database until they expire. A banned or muted cat
-  can't be deleted.
+  saved games and everything on the cat itself; club music forgets that it put it on. Kept, for the admins to review: reports
+  it filed about other cats, and the chat kept with any report about another cat, which still has the deleted cat's lines,
+  its player ID and the name it had then. A ban on a network made with it keeps its player ID until the ban ends or is
+  lifted. Also kept: what the server's logs recorded (the deletion itself is logged by player ID), and any backups of the
+  database until they expire. A banned or muted cat, and one with the game open, can't be deleted.
 - **Who sees it:** admins only. A player's page on `/admin` shows their addresses, their logins and the other players who
   came from the same networks. A player's card, which players see, has none of it; an admin's view of it has the networks'
   labels. Nothing of it is sent to any other player.

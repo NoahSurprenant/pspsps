@@ -11,7 +11,8 @@ namespace Pspsps.Server.Moderation;
 /// its network's group, which a network's ban is told to; and says when each player was last seen (<see cref="PlayerSightings"/>).
 /// </summary>
 public sealed class ModerationHubFilter(
-    StandingCache standings, PlayerConnections connections, AddressGuard? networks = null, PlayerSightings? sightings = null)
+    StandingCache standings, PlayerConnections connections, AddressGuard? networks = null, PlayerSightings? sightings = null,
+    OpenTabs? tabs = null)
     : IHubFilter
 {
     // Where a connection keeps the network it opened from (its hash; none for an admin's, or with network bans off).
@@ -58,6 +59,10 @@ public sealed class ModerationHubFilter(
             connections.Add(id, caller, network, from);
             // Not waited for (it never throws): nobody comes in later for a slow database.
             _ = sightings?.SeenAsync(id, from);
+            if (tabs is not null)
+            {
+                await tabs.OpenedAsync(id, caller.ConnectionId);
+            }
         }
 
         try
@@ -83,6 +88,11 @@ public sealed class ModerationHubFilter(
         ArgumentNullException.ThrowIfNull(next);
         connections.Remove(context.Context.ConnectionId);
         await next(context, exception);
+        if (tabs is not null && context.Context.User?.GetPlayerId() is { } closing)
+        {
+            await tabs.ClosedAsync(closing, context.Context.ConnectionId);
+        }
+
         // Last: a slow database never holds a cat in its room.
         if (sightings is not null && context.Context.User?.GetPlayerId() is { } playerId)
         {

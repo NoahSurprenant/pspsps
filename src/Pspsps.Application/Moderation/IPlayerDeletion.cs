@@ -1,5 +1,12 @@
 namespace Pspsps.Application.Moderation;
 
+/// <summary>Which players have the game open on any server, in a world or not: they aren't deleted.</summary>
+public interface IOpenTabs
+{
+    /// <summary>Those of <paramref name="playerIds"/> with a tab connected; throws when it can't be told.</summary>
+    Task<IReadOnlyCollection<Guid>> AmongAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Deleting players for good, for the admins alone, in two steps: a plan says who would go and what with them, and only
 /// that plan can then be carried out. When anything it says has changed meanwhile, nothing is deleted.
@@ -30,7 +37,8 @@ public sealed record DeletionSelection(IReadOnlyList<Guid>? Ids, PlayerSearch Se
 /// <summary>A player who would be deleted, with what they have; <see cref="Care"/> says why to think twice (empty: nothing).</summary>
 public sealed record DoomedPlayer(
     Guid PlayerId, string DisplayName, DateTimeOffset CreatedAt, DateTimeOffset? LastSeen, IReadOnlyList<string> Logins, int Coins,
-    int Items, int Furniture, int Pets, IReadOnlyList<DoomedFriend> Friends, bool HouseOnTheLane, IReadOnlyList<string> Care);
+    int Items, int Furniture, int Pets, IReadOnlyList<DoomedFriend> Friends, bool HouseOnTheLane, int SavedGames, int MushroomPicks, int Mutes, int ReportsFiled,
+    IReadOnlyList<string> Care);
 
 /// <summary>
 /// A friend of a player who would be deleted: whether it is only a request, and whether the friend goes too.

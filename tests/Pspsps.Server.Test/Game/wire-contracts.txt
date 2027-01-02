@@ -92,6 +92,10 @@ grain IPawFourGrain 2: Task<PawFourMove> Stand(Guid playerId)
 grain IPizzaShiftGrain 1: Task Start()
 grain IPizzaShiftGrain 1: Task<Int32> Finish(Int32 score)
 
+grain IPlayerTabsGrain 1: Task Close(String connectionId)
+grain IPlayerTabsGrain 1: Task Open(String connectionId)
+grain IPlayerTabsGrain 1: Task<Boolean> AnyOpen()
+
 grain IPlayerSessionGrain 1: Task Arrived(String connectionId, String roomKey)
 grain IPlayerSessionGrain 1: Task Release(String connectionId)
 grain IPlayerSessionGrain 1: Task<Boolean> IsCurrent(String connectionId)

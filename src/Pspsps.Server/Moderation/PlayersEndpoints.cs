@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Orleans.Runtime;
 using Pspsps.Application.Moderation;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Worlds;
@@ -81,12 +82,24 @@ public static partial class PlayersEndpoints
             }
 
             NeverKept(http);
+            if (body.Ids?.Count > DeletionSelection.MostAtOnce)
+            {
+                return TooMany();
+            }
+
             if (await SelectionOf(body, playing, addresses) is not { } selection)
             {
                 return NotAskable();
             }
 
-            return Results.Ok(await deletion.PlanAsync(adminId, selection, ct));
+            try
+            {
+                return Results.Ok(await deletion.PlanAsync(adminId, selection, ct));
+            }
+            catch (Exception failed) when (failed is TimeoutException or OrleansException)
+            {
+                return NotAskable();
+            }
         });
 
         players.MapPost("/deletion", async (
@@ -99,13 +112,27 @@ public static partial class PlayersEndpoints
             }
 
             NeverKept(http);
+            if (body.Ids?.Count > DeletionSelection.MostAtOnce)
+            {
+                return TooMany();
+            }
+
             if (await SelectionOf(body, playing, addresses) is not { } selection)
             {
                 return NotAskable();
             }
 
             // Not the request's token: what is deleted must be followed through, even if the admin's page goes meanwhile.
-            var result = await deletion.DeleteAsync(adminId, selection, body.Token ?? "", body.Careful, CancellationToken.None);
+            DeletionResult result;
+            try
+            {
+                result = await deletion.DeleteAsync(adminId, selection, body.Token ?? "", body.Careful, CancellationToken.None);
+            }
+            catch (Exception failed) when (failed is TimeoutException or OrleansException)
+            {
+                return NotAskable();
+            }
+
             if (result.Outcome != DeletionOutcome.Deleted)
             {
                 var message = result.Outcome == DeletionOutcome.Changed
@@ -122,9 +149,9 @@ public static partial class PlayersEndpoints
         });
     }
 
-    // Null: the worlds didn't all say who is playing, or more were ticked than go at once.
+    // Null: the worlds didn't all say who is playing.
     private static async Task<DeletionSelection?> SelectionOf(DeletionView body, OnlinePlayers playing, ClientAddresses addresses) =>
-        body.Ids?.Count > DeletionSelection.MostAtOnce || await playing.EveryWorldAsync() is not { } online
+        await playing.EveryWorldAsync() is not { } online
             ? null
             : new DeletionSelection(
                 body.Ids,
@@ -135,8 +162,10 @@ public static partial class PlayersEndpoints
                 });
 
     private static IResult NotAskable() => Results.Json(
-        new { message = $"Try again: the game couldn't say who is playing (at most {DeletionSelection.MostAtOnce} go at once)." },
-        statusCode: StatusCodes.Status503ServiceUnavailable);
+        new { message = "Try again: the game couldn't say who is playing." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    private static IResult TooMany() =>
+        Results.BadRequest(new { message = $"At most {DeletionSelection.MostAtOnce} go at once: tick fewer." });
 
     // The IDs only: who they were is gone with them.
     [LoggerMessage(Level = LogLevel.Information, Message = "Admin {AdminId} deleted {Count} players: {PlayerIds}")]

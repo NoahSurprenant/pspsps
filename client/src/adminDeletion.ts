@@ -17,6 +17,10 @@ export interface DoomedPlayer {
   pets: number;
   friends: DoomedFriend[];
   houseOnTheLane: boolean;
+  savedGames: number;
+  mushroomPicks: number;
+  mutes: number;
+  reportsFiled: number;
   care: string[];
 }
 
@@ -127,6 +131,10 @@ export function doomedHas(player: DoomedPlayer): string {
     ...(player.pets > 0 ? [count(player.pets, "frog")] : []),
     ...(player.furniture > 0 ? [count(player.furniture, "piece of furniture", "pieces of furniture")] : []),
     ...(player.houseOnTheLane ? ["a house on the lane"] : []),
+    ...(player.savedGames > 0 ? [count(player.savedGames, "saved game")] : []),
+    ...(player.mushroomPicks > 0 ? [count(player.mushroomPicks, "picked mushroom")] : []),
+    ...(player.mutes > 0 ? [count(player.mutes, "mute")] : []),
+    ...(player.reportsFiled > 0 ? [count(player.reportsFiled, "report filed", "reports filed")] : []),
   ].join(" · ");
 }
 
@@ -155,6 +163,9 @@ export function carefulText(careful: number): string {
   const who = careful === 1 ? "1 of them signed in, owns things, has friends or has a history" : `${careful} of them signed in, own things, have friends or have a history`;
   return `Careful: ${who}. Type ${careful} to delete ${careful === 1 ? "it" : "them"} too.`;
 }
+
+/** The number as typed, which the server checks for itself; 0 for anything else. */
+export const typedCareful = (typed: string): number => Number(typed.trim()) || 0;
 
 /** Whether the delete button may be pressed. */
 export const confirmed = (plan: DeletionPlan, typed: string): boolean =>

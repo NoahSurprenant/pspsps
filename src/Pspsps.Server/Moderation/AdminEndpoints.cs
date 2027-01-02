@@ -39,6 +39,9 @@ public static class AdminEndpoints
         services.AddSingleton<PlayerSightings>();
         services.AddHostedService(provider => provider.GetRequiredService<PlayerSightings>());
         services.AddSingleton<OnlinePlayers>();
+        services.AddSingleton<OpenTabs>();
+        services.AddSingleton<IOpenTabs>(provider => provider.GetRequiredService<OpenTabs>());
+        services.AddHostedService(provider => provider.GetRequiredService<OpenTabs>());
         services.AddSingleton<ModerationOnThisPod>();
         // Several pods (Redis): a moderation reaches every pod's connections and standing reads through Redis pub/sub.
         if (configuration.GetConnectionString("Redis") is { Length: > 0 } redis)

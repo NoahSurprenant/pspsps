@@ -965,8 +965,9 @@ Admins delete players there too, one from their page or many from the list (`Pla
 `/api/admin/players/deletion`), in two steps: a preview says exactly who would go, what they have and how many rows go with
 them, and the delete is given the preview's token. It works the plan out again by the same method, in a transaction, and
 deletes nothing unless it comes out the same; accounts that signed in, own things or have a history need their number typed.
-Yourself, admins, anyone in a world, and the banned or muted are never deleted, at most 500 go at once, and the delete is
-refused while any world doesn't say who is in it. Everything keyed by the player goes (most by cascading foreign keys,
+Yourself, admins, anyone in a world or with a tab connected (`IPlayerTabsGrain`, which each pod renews for its own
+connections every 30 seconds, so a tab on a pod that died is counted for 100 seconds at most), and the banned or muted are
+never deleted, at most 500 go at once, and the delete is refused while the game can't say who is playing. Everything keyed by the player goes (most by cascading foreign keys,
 reports about them by the delete), and the club music forgets who put it on. Reports they filed about players who stay are
 kept, and network bans outlive the cat. Every pod then closes the deleted cat's tabs; the hub refuses its cookie, and
 `/api/me` signs it out, so its browser starts afresh.
