@@ -54,7 +54,9 @@ test("on a turned view the keys go the way they look, and a click walks where it
 test("a door is clicked from a turned view, and the angle stays in the next room", async ({ page }) => {
   await enterWorld(page, "Tabby");
   await middleDrag(page, -50, -40);
-  await expect.poll(async () => (await view(page)).yaw).toBeCloseTo(0.3, 2);
+  // Until the camera has arrived, not merely come near: it stops exactly where it was dragged to, and the view is compared exactly below.
+  await expect.poll(async () => (await view(page)).yaw).toBeCloseTo(0.3, 6);
+  await expect.poll(async () => (await view(page)).tilt).toBeCloseTo(0.24, 6);
 
   const before = await view(page);
   await goThroughDoor(page, "cafe", "Cat Café");
