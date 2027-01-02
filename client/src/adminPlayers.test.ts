@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addressFacts, addressText, catText, lastSignedIn, listSummary, loginFacts, marksOf, noStanding, othersLeft, othersText, pagesOf, playerHref, playerIn,
-  reportLine, seenText, signInText, winsText,
+  reportLine, seenText, signInText, winsText, haveText, friendState, playerSorts, sortAsked,
   type Belongings, type PlayerAddress, type PlayerLine, type PlayerLogin, type PlayerPage,
 } from "./adminPlayers";
 
@@ -11,6 +11,7 @@ const whiskers: PlayerLine = {
   playerId: "0192f000-0000-7000-8000-000000000001", displayName: "Whiskers", furColor: "Grey", isGuest: true,
   createdAt: "2026-12-01T10:00:00Z", lastSeen: "2026-12-30T14:00:00Z", online: false, place: null, logins: [],
   address: "192.0.2.14", addressIsLocal: false, banned: false, muted: false, warnings: 0,
+  coins: 0, hasNothing: true, oneVisit: false, friends: 0, requests: 0,
 };
 const discord: PlayerLogin = {
   provider: "Discord", name: "whiskers.example", email: null, account: "1001", linkedAt: "2026-12-02T10:00:00Z", lastUsed: "2026-12-20T10:00:00Z",
@@ -29,6 +30,19 @@ describe("a player on the admins' list", () => {
 
   it("says what cat it is and the day it was made", () => {
     expect(catText(whiskers, utc)).toBe("Grey cat · made 1 Dec 2026");
+  });
+
+  it("says what tells a throwaway from a player", () => {
+    expect(haveText(whiskers)).toBe("Nothing of their own · 0 friends");
+    expect(haveText({ ...whiskers, hasNothing: false, coins: 1, friends: 1, requests: 2, oneVisit: true }))
+      .toBe("1 coin · 1 friend · 2 requests · never came back");
+    expect(friendState("RequestReceived")).toBe("Asked them, not answered yet");
+  });
+
+  it("asks the server for the order chosen", () => {
+    expect(playerSorts[0]?.value).toBe("LastSeen:desc");
+    expect(sortAsked("Name:asc")).toEqual({ sort: "Name", ascending: true });
+    expect(sortAsked("Coins:desc")).toEqual({ sort: "Coins", ascending: false });
   });
 
   it("says how they sign in, by the email or the name the provider gave", () => {

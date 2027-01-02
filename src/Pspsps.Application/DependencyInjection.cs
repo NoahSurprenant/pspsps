@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IModerationService, ModerationService>();
         services.AddScoped<IAddressBanService, AddressBanService>();
         services.AddScoped<IPlayerDirectory, PlayerDirectory>();
+        services.AddScoped<IPlayerDeletion, PlayerDeletion>();
         services.AddScoped<IMuteService, MuteService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IForagingService, ForagingService>();

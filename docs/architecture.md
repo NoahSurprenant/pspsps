@@ -944,8 +944,10 @@ nothing new.
 `/admin` also has every player (`PlayerDirectory`, `/api/admin/players`): the newest seen first, 25 to a page read by the
 server, found by name, an earlier name (an admin's rename and the name a report kept; a player's own renames keep only their
 time), a login's name or email, player ID, or address (a whole one finds everyone on its network, the start of one its
-players), and narrowed to who is online, guests, logins, or the banned and muted. The list is in the order of
-`players.last_known`, a column PostgreSQL works out (`COALESCE(last_seen, created_at)`) and indexes, and each page takes one
+players), and narrowed to who is online, guests, logins, the banned and muted, guests with nothing of their own, or those
+of them who never came back. It is in the order of when they were last seen, made, named or their coins, either way, each
+from its index; last seen is `players.last_known`, a column PostgreSQL works out (`COALESCE(last_seen, created_at)`). Each
+page takes one
 query for its players and one each for their logins, addresses, sanctions and warnings. Who is online is asked of the worlds
 (`IWorldGrain.GetPlayers`, one call a world), and only the players shown are asked for their room (`OnlinePlayers`); a world
 that doesn't answer in 2 seconds shows nobody. A player's page (`/admin#player=<id>`) shows all the game knows of them: their
@@ -958,6 +960,17 @@ for everyone with a tab open on the pod, in one statement (`PlayerSightings`), a
 move. Each login (`PlayerLogin`) keeps the name its provider gives the account, the email only when the provider gives one
 with the scopes asked for anyway (Google does, Discord doesn't), when it was linked, and when it was last used. Rows from before
 any of this was kept have nulls, which the page shows as "not known yet".
+
+Admins delete players there too, one from their page or many from the list (`PlayerDeletion`,
+`/api/admin/players/deletion`), in two steps: a preview says exactly who would go, what they have and how many rows go with
+them, and the delete is given the preview's token. It works the plan out again by the same method, in a transaction, and
+deletes nothing unless it comes out the same; accounts that signed in, own things or have a history need their number typed.
+Yourself, admins, anyone in a world or with a tab connected (`IPlayerTabsGrain`, which each pod renews for its own
+connections every 30 seconds, so a tab on a pod that died is counted for 100 seconds at most), and the banned or muted are
+never deleted, at most 500 go at once, and the delete is refused while the game can't say who is playing. Everything keyed by the player goes (most by cascading foreign keys,
+reports about them by the delete), and the club music forgets who put it on. Reports they filed about players who stay are
+kept, and network bans outlive the cat. Every pod then closes the deleted cat's tabs; the hub refuses its cookie, and
+`/api/me` signs it out, so its browser starts afresh.
 
 A report is decided on `/admin`: dismissed, or the reported player warned, muted or banned (with a reason, which they
 are shown), which closes the report with that decision, who took it and when (`Report.Dismiss`, `Report.CloseWith`), in

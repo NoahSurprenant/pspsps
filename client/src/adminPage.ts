@@ -28,7 +28,7 @@ status.setAttribute("role", "status");
 const content = el("div", { className: "content" });
 const onePlayer = el("div", { className: "content one-player" });
 onePlayer.hidden = true;
-const players = new PlayersList(say);
+const players = new PlayersList(say, () => void Promise.all([load(), players.load()]));
 const page = el("div", { className: "admin" },
   el("header", {},
     el("h1", { text: "Moderation" }),
@@ -98,6 +98,11 @@ async function openPlayer(playerId: string): Promise<boolean> {
     onePlayer.replaceChildren(back, ...playerView(record, say, async (message) => {
       say(message);
       if (await openPlayer(playerId)) document.getElementById("moderation-title")?.focus();
+    }, () => {
+      // Back to the list, which is read again without them. The words stay: the address change would clear them.
+      const said = status.textContent;
+      history.replaceState(null, "", "#players");
+      void route().then(() => say(said ?? ""));
     }));
     return true;
   } catch (error) {

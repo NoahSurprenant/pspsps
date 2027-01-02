@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101140710_ClubMusicTable";
+    public override string LastMigrationId => "20270101224927_PlayerListOrders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -534,6 +534,15 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_players");
+
+                b.HasIndex("Coins", "Id")
+                    .HasDatabaseName("ix_players_coins_id");
+
+                b.HasIndex("CreatedAt", "Id")
+                    .HasDatabaseName("ix_players_created_at_id");
+
+                b.HasIndex("DisplayName", "Id")
+                    .HasDatabaseName("ix_players_display_name_id");
 
                 b.HasIndex("LastKnown", "Id")
                     .HasDatabaseName("ix_players_last_known_id");

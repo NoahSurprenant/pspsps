@@ -134,7 +134,8 @@ public sealed class NetworkGuardTests
     [Test]
     public async Task TheHubsDoor_IsShutToABannedNetwork_ButNotToAnAdmin()
     {
-        var handler = new NotBannedHandler(new StandingCache(Scopes, _time), _guard);
+        var handler = new NotBannedHandler(
+            new StandingCache(Scopes, _time), _guard, Scopes, NullLogger<NotBannedHandler>.Instance);
 
         async Task<bool> Lets(string address, Guid playerId)
         {

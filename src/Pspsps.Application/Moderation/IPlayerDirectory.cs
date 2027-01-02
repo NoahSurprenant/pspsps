@@ -1,3 +1,4 @@
+using Pspsps.Domain.Friends;
 using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Safety;
@@ -30,6 +31,27 @@ public enum PlayerFilter
 
     /// <summary>Banned or muted now.</summary>
     Sanctioned,
+
+    /// <summary>Guests with nothing of their own: no coins, nothing bought or won, no frog, friend or history.</summary>
+    NothingYet,
+
+    /// <summary>Of <see cref="NothingYet"/>, those made over a day ago and not seen again after the hour they were made in.</summary>
+    Throwaways,
+
+    /// <summary>With a friend, or a request either way.</summary>
+    WithFriends,
+}
+
+/// <summary>What the list is in order of.</summary>
+public enum PlayerSort
+{
+    LastSeen,
+    Made,
+    Name,
+    Coins,
+
+    /// <summary>By how many friends they have (requests not counted).</summary>
+    Friends,
 }
 
 /// <summary>
@@ -43,6 +65,11 @@ public sealed record PlayerSearch(string? Text = null, PlayerFilter Filter = Pla
 
     /// <summary>How many players a page has.</summary>
     public const int PageSize = 25;
+
+    public PlayerSort Sort { get; init; } = PlayerSort.LastSeen;
+
+    /// <summary>The oldest, first by name or poorest first; otherwise the other way.</summary>
+    public bool Ascending { get; init; }
 
     /// <summary>The players in a world now, as the worlds say, for <see cref="PlayerFilter.Online"/>.</summary>
     public IReadOnlyCollection<Guid> Online { get; init; } = [];
@@ -60,7 +87,21 @@ public sealed record PlayerPage(IReadOnlyList<PlayerLine> Players, int Total, in
 /// </summary>
 public sealed record PlayerLine(
     Guid PlayerId, string DisplayName, FurColor FurColor, bool IsGuest, DateTimeOffset CreatedAt, DateTimeOffset? LastSeen,
-    IReadOnlyList<PlayerLoginLine> Logins, string? Address, bool AddressIsLocal, bool Banned, bool Muted, int Warnings);
+    IReadOnlyList<PlayerLoginLine> Logins, string? Address, bool AddressIsLocal, bool Banned, bool Muted, int Warnings)
+{
+    public int Coins { get; init; }
+
+    /// <summary>A guest with nothing of their own (<see cref="PlayerFilter.NothingYet"/>).</summary>
+    public bool HasNothing { get; init; }
+
+    /// <summary>Made over a day ago, and not seen again after the hour they were made in.</summary>
+    public bool OneVisit { get; init; }
+
+    public int Friends { get; init; }
+
+    /// <summary>Requests to be friends, to or from them, not answered yet.</summary>
+    public int Requests { get; init; }
+}
 
 /// <summary>A login of a player's, as its provider calls the account (null: not known), when linked and last used (null: not known).</summary>
 public sealed record PlayerLoginLine(
@@ -96,4 +137,11 @@ public sealed record PlayerRecord(
     PlayerLine Player, bool IsAdmin, DateTimeOffset? RenamedAt, IReadOnlyList<string> EarlierNames,
     IReadOnlyList<PlayerAddressLine> Addresses, PlayerBelongings Has, SanctionedPlayer Standing, int ReportsAboutCount,
     IReadOnlyList<PlayerReport> ReportsAbout, int ReportsByCount, IReadOnlyList<PlayerReport> ReportsBy,
-    IReadOnlyList<ModerationLogLine> History);
+    IReadOnlyList<ModerationLogLine> History)
+{
+    /// <summary>Their friends and the requests either way, by name.</summary>
+    public IReadOnlyList<PlayerFriend> Friends { get; init; } = [];
+}
+
+/// <summary>A friend of a player's, or a request between them, as the player sees it.</summary>
+public sealed record PlayerFriend(Guid PlayerId, string DisplayName, FriendState State);
