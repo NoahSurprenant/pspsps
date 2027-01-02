@@ -34,7 +34,7 @@ internal sealed class PlayerDirectory(
         ArgumentNullException.ThrowIfNull(search);
         _ = Moderator.Of(adminId, admins.Current);
         var now = time.GetUtcNow();
-        var found = PlayerQueries.Found(db, search, now);
+        var found = await PlayerQueries.FoundAsync(db, search, now, cancellationToken);
         var total = await found.CountAsync(cancellationToken);
         var page = Math.Clamp(search.Page, 0, Math.Max(0, (total - 1) / PlayerSearch.PageSize));
         var rows = await PlayerQueries.Sorted(db, found, search.Sort, search.Ascending)
@@ -45,7 +45,7 @@ internal sealed class PlayerDirectory(
         var ids = rows.Select(r => r.Id).ToList();
         var nothing = await db.Players.AsNoTracking()
             .Where(p => ids.Contains(p.Id))
-            .Where(PlayerQueries.HasNothing(db))
+            .Where(PlayerQueries.HasNothing(db, await PlayerQueries.RepaintedAsync(db, cancellationToken)))
             .Select(p => p.Id)
             .ToListAsync(cancellationToken);
         var lines = await LinesAsync(rows, now, cancellationToken);

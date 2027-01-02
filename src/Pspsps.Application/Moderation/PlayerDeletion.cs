@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Pspsps.Application.Abstractions;
 using Pspsps.Domain.Friends;
+using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
 
@@ -107,7 +108,7 @@ internal sealed class PlayerDeletion(
         var now = time.GetUtcNow();
         var chosen = selection.Ids is { } ticked
             ? db.Players.AsNoTracking().Where(p => ticked.Contains(p.Id))
-            : PlayerQueries.Found(db, selection.Search, now);
+            : await PlayerQueries.FoundAsync(db, selection.Search, now, cancellationToken);
         var matched = await chosen.CountAsync(cancellationToken);
         var rows = await PlayerQueries.Sorted(db, chosen, PlayerSort.Made, ascending: true)
             .Take(DeletionSelection.MostAtOnce)
@@ -168,6 +169,7 @@ internal sealed class PlayerDeletion(
             .OrderBy(l => l.Provider)
             .ToLookup(l => l.Id, l => $"{l.Provider} ({l.Email ?? l.Name ?? "name not known"})");
         var friends = await DoomedFriendsAsync(ids, cancellationToken);
+        var repainted = await PlayerQueries.RepaintedAsync(db, cancellationToken);
         var rows = await PlayerQueries.Sorted(db, doomed, PlayerSort.Made, ascending: true)
             .Select(p => new
             {
@@ -177,7 +179,7 @@ internal sealed class PlayerDeletion(
                 Supplies = p.PetSupplies.Count,
                 Won = p.DuelWins + p.FireWins + p.WaterWins + p.SnowWins + p.FireSuitXp + p.WaterSuitXp + p.SnowXp > 0 || p.IsNinja,
                 Furniture = db.Homes.Where(h => h.OwnerId == p.Id).SelectMany(h => h.Furniture).Count(),
-                Painted = db.Homes.Any(h => h.OwnerId == p.Id && h.OwnLook != null),
+                Switched = db.Homes.Any(h => h.OwnerId == p.Id && (h.LightsOff || h.Visitors != HomeVisitors.Anyone)),
                 Plot = db.LanePlots.Any(l => l.OwnerId == p.Id),
                 SavedGames = db.KeptGames.Count(g => g.PlayerId == p.Id),
                 Picks = db.MushroomPicks.Count(m => m.PlayerId == p.Id),
@@ -198,10 +200,9 @@ internal sealed class PlayerDeletion(
                     (p.Items > 0 || p.Supplies > 0, "owns things"),
                     (p.Pets > 0, "has a frog"),
                     (friends.Contains(p.Id), "has friends or requests"),
-                    (p.Furniture > 0 || p.Painted, "made a home"),
+                    (p.Furniture > 0 || p.Switched || repainted.Contains(p.Id), "made a home"),
                     (p.Won, "has won at games"),
                     (p.History, "has reports or moderation history"),
-                    (p.Plot, "has a house on the lane"),
                     (p.SavedGames > 0, "has a saved game"),
                     (p.Picks > 0, "has picked mushrooms"),
                     (p.Muted > 0, "muted someone"),

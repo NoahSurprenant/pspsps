@@ -28,6 +28,14 @@ public sealed record HouseLook(
             [null, null, "yard-flower-bed", null, null]);
     }
 
+    /// <summary>Whether this is how the house of <paramref name="ownerId"/> looks without ever being changed.</summary>
+    public bool IsDefaultFor(Guid ownerId)
+    {
+        var plain = DefaultFor(ownerId);
+        return (Style, Walls, Roof, Door, Trim, Fence) == (plain.Style, plain.Walls, plain.Roof, plain.Door, plain.Trim, plain.Fence)
+            && Yard.SequenceEqual(plain.Yard);
+    }
+
     /// <summary>
     /// Refuses a look that can't be: a style, fence or yard thing there isn't or the player doesn't have (<paramref name="owns"/>),
     /// a colour there isn't, or a thing on a spot it doesn't fit.

@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Pspsps.Application.Abstractions;
 using Pspsps.Domain.Friends;
+using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Shop;
@@ -26,8 +27,22 @@ internal static class PlayerQueries
     public static bool CameOnce(DateTimeOffset createdAt, DateTimeOffset? lastSeen, DateTimeOffset now) =>
         createdAt < now - CameBackWithin && (lastSeen is null || lastSeen < createdAt + OneVisitWithin);
 
-    public static IQueryable<Player> Found(IApplicationDbContext db, PlayerSearch search, DateTimeOffset now) =>
-        Matching(db, Filtered(db, db.Players.AsNoTracking(), search, now), search, now);
+    public static async Task<IQueryable<Player>> FoundAsync(
+        IApplicationDbContext db, PlayerSearch search, DateTimeOffset now, CancellationToken cancellationToken) =>
+        Matching(db, Filtered(db, db.Players.AsNoTracking(), search, await RepaintedAsync(db, cancellationToken), now), search, now);
+
+    /// <summary>
+    /// The owners whose house looks other than it did by itself. A look saved as it already was is none, and the database
+    /// can't tell: only those who saved one are read.
+    /// </summary>
+    public static async Task<IReadOnlyList<Guid>> RepaintedAsync(IApplicationDbContext db, CancellationToken cancellationToken)
+    {
+        var saved = await db.Homes.AsNoTracking()
+            .Where(h => h.OwnLook != null)
+            .Select(h => new { h.OwnerId, h.OwnLook })
+            .ToListAsync(cancellationToken);
+        return [.. saved.Where(h => !h.OwnLook!.IsDefaultFor(h.OwnerId)).Select(h => h.OwnerId)];
+    }
 
     /// <summary>Every order ends with the ID, so pages never overlap; all but the friends' have an index (PlayerConfiguration).</summary>
     public static IQueryable<Player> Sorted(
@@ -50,10 +65,11 @@ internal static class PlayerQueries
         ascending ? players.OrderBy(by) : players.OrderByDescending(by);
 
     /// <summary>
-    /// A guest with nothing of their own. Everything here is also a reason to take care before deleting a cat
-    /// (<see cref="PlayerDeletion"/>).
+    /// A guest with nothing of their own: nothing they chose or paid for. What comes by itself (a home, the coat and bed a cat
+    /// is born with, a house on the lane) doesn't count. Everything here is also a reason to take care before deleting a cat
+    /// (<see cref="PlayerDeletion"/>). <paramref name="repainted"/>: <see cref="RepaintedAsync"/>.
     /// </summary>
-    public static Expression<Func<Player, bool>> HasNothing(IApplicationDbContext db)
+    public static Expression<Func<Player, bool>> HasNothing(IApplicationDbContext db, IReadOnlyList<Guid> repainted)
     {
         var bornWith = BornWith;
         return p => p.IsGuest && p.Coins == 0
@@ -62,17 +78,18 @@ internal static class PlayerQueries
             && p.DuelWins == 0 && !p.IsNinja && p.FireWins == 0 && p.WaterWins == 0 && p.SnowWins == 0
             && p.FireSuitXp == 0 && p.WaterSuitXp == 0 && p.SnowXp == 0
             && !db.Friendships.Any(f => f.FirstPlayerId == p.Id || f.SecondPlayerId == p.Id)
-            && !db.Homes.Any(h => h.OwnerId == p.Id && (h.OwnLook != null || h.Furniture.Any()))
+            && !repainted.Contains(p.Id)
+            && !db.Homes.Any(h => h.OwnerId == p.Id && (h.LightsOff || h.Visitors != HomeVisitors.Anyone || h.Furniture.Any()))
             && !db.Moderation.Any(m => m.PlayerId == p.Id)
             && !db.Reports.Any(r => r.ReportedId == p.Id || r.ReporterId == p.Id)
             && !db.KeptGames.Any(g => g.PlayerId == p.Id)
             && !db.MushroomPicks.Any(m => m.PlayerId == p.Id)
-            && !db.LanePlots.Any(l => l.OwnerId == p.Id)
             && !db.Mutes.Any(m => m.MuterId == p.Id || m.MutedId == p.Id);
     }
 
     private static IQueryable<Player> Filtered(
-        IApplicationDbContext db, IQueryable<Player> players, PlayerSearch search, DateTimeOffset now)
+        IApplicationDbContext db, IQueryable<Player> players, PlayerSearch search, IReadOnlyList<Guid> repainted,
+        DateTimeOffset now)
     {
         var online = search.Online;
         var oneVisit = OneVisitWithin;
@@ -86,8 +103,8 @@ internal static class PlayerQueries
                 .Where(m => (m.BanReason != null && (m.BannedUntil == null || m.BannedUntil > now))
                     || (m.MuteReason != null && m.MutedUntil > now))
                 .Select(m => m.PlayerId).Contains(p.Id)),
-            PlayerFilter.NothingYet => players.Where(HasNothing(db)),
-            PlayerFilter.Throwaways => players.Where(HasNothing(db))
+            PlayerFilter.NothingYet => players.Where(HasNothing(db, repainted)),
+            PlayerFilter.Throwaways => players.Where(HasNothing(db, repainted))
                 .Where(p => p.CreatedAt < madeBefore && (p.LastSeen == null || p.LastSeen < p.CreatedAt + oneVisit)),
             PlayerFilter.WithFriends => players.Where(p => db.Friendships.Any(f => f.FirstPlayerId == p.Id || f.SecondPlayerId == p.Id)),
             _ => players,

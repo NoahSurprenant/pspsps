@@ -12,6 +12,7 @@ using Orleans;
 using Pspsps.Domain;
 using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Friends;
+using Pspsps.Domain.Homes;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Runs;
@@ -514,7 +515,6 @@ public sealed class PlayerDeletionTests
 
     [TestCase("saved game", "has a saved game")]
     [TestCase("mushroom", "has picked mushrooms")]
-    [TestCase("lane house", "has a house on the lane")]
     [TestCase("mutes", "muted someone")]
     [TestCase("muted", "was muted by someone")]
     [TestCase("report", "filed reports")]
@@ -526,15 +526,12 @@ public sealed class PlayerDeletionTests
         var id = await SeedAsync(family);
         var db = Game.Get<PspspsDbContext>();
         var now = DateTimeOffset.UtcNow;
-        var plot = id.ToString("N")[^8..];
         await (thing switch
         {
             "saved game" => db.Database.ExecuteSqlAsync(
                 $"INSERT INTO kept_games (player_id, kind, started_at, scored) VALUES ({id}, 'cart#1', {now}, 0)"),
             "mushroom" => db.Database.ExecuteSqlAsync(
                 $"INSERT INTO mushroom_picks (player_id, room_id, spot_x, spot_z, grows_back_at) VALUES ({id}, 'town-square', 1, 1, {now})"),
-            "lane house" => db.Database.ExecuteSqlAsync(
-                $"INSERT INTO lane_plots (plot_id, owner_id, given_at, last_seen) VALUES ({plot}, {id}, {now}, {now})"),
             "mutes" => db.Database.ExecuteSqlAsync($"INSERT INTO mutes (muter_id, muted_id, muted_at) VALUES ({id}, {me}, {now})"),
             "muted" => db.Database.ExecuteSqlAsync($"INSERT INTO mutes (muter_id, muted_id, muted_at) VALUES ({me}, {id}, {now})"),
             _ => db.Database.ExecuteSqlAsync(
@@ -547,6 +544,81 @@ public sealed class PlayerDeletionTests
 
         Assert.That(plan.Players.Single().Care, Is.EqualTo(new[] { why }));
         Assert.That(nothing.Matched, Is.Zero);
+    }
+
+    // What the game gives by itself: a home row, the coat and bed a cat is born with, a house on the lane, and here a look
+    // saved just as the house looked anyway.
+    [Test]
+    public async Task AGuestWithOnlyWhatCameByItself_IsAThrowaway_AndNeedsNoExtraStep()
+    {
+        var (_, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var (cat, _) = await Game.SignInGuestAsync();
+        await MadeLongAgoAsync(cat.Id);
+        await GivePlotAsync(cat.Id);
+        await ChangeHomeAsync(cat.Id, home => home.Dress(HouseLook.DefaultFor(cat.Id), _ => true));
+
+        var thrown = await PreviewAsync(admin, new DeletionView(Text: cat.Id.ToString(), Filter: PlayerFilter.Throwaways));
+
+        var shown = thrown.Players.Single();
+        Assert.That((shown.HouseOnTheLane, thrown.Counts.LanePlots, thrown.Careful), Is.EqualTo((true, 1, 0)));
+        Assert.That(shown.Care, Is.Empty);
+        using var done = await PostAsync(admin, Delete, new DeletionView(Text: cat.Id.ToString(), Filter: PlayerFilter.Throwaways, Token: thrown.Token));
+        Assert.That(done.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await ExistsAsync(cat.Id), Is.False);
+    }
+
+    [TestCase("look")]
+    [TestCase("lights")]
+    [TestCase("visitors")]
+    public async Task AHomeTheCatChanged_IsSomething(string change)
+    {
+        var (_, asAdmin) = await AdminAsync();
+        using var admin = asAdmin;
+        var (cat, _) = await Game.SignInGuestAsync();
+        await ChangeHomeAsync(cat.Id, home =>
+        {
+            switch (change)
+            {
+                case "look":
+                    home.Dress(HouseLook.DefaultFor(cat.Id) with { Yard = [null, null, null, null, null] }, _ => true);
+                    break;
+                case "lights":
+                    home.KeepLightsOff(true);
+                    break;
+                default:
+                    home.LetIn(HomeVisitors.Nobody);
+                    break;
+            }
+        });
+
+        var plan = await PreviewAsync(admin, new DeletionView([cat.Id]));
+        var nothing = await PreviewAsync(admin, new DeletionView(Text: cat.Id.ToString(), Filter: PlayerFilter.NothingYet));
+
+        Assert.That(plan.Players.Single().Care, Is.EqualTo(new[] { "made a home" }));
+        Assert.That(nothing.Matched, Is.Zero);
+    }
+
+    private static async Task ChangeHomeAsync(Guid owner, Action<Home> change)
+    {
+        var db = Game.Get<PspspsDbContext>();
+        change(await db.Homes.SingleAsync(h => h.OwnerId == owner));
+        await db.SaveChangesAsync();
+    }
+
+    private static Task<int> MadeLongAgoAsync(Guid id)
+    {
+        var then = Game.ModerationTime.GetUtcNow().AddDays(-3);
+        return Game.Get<PspspsDbContext>().Players.Where(p => p.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.CreatedAt, then).SetProperty(p => p.LastSeen, then));
+    }
+
+    private static Task<int> GivePlotAsync(Guid id)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var plot = id.ToString("N")[^8..];
+        return Game.Get<PspspsDbContext>().Database.ExecuteSqlAsync(
+            $"INSERT INTO lane_plots (plot_id, owner_id, given_at, last_seen) VALUES ({plot}, {id}, {now}, {now})");
     }
 
     private static Task<int> BefriendAsync(Guid asking, Guid asked, string status)
